@@ -12,3 +12,19 @@ h1 small{display:block;font-family:var(--sans);font-size:11px;font-weight:600;le
 .vacio{text-align:center;color:var(--muted);padding:56px 24px;border:2px dashed #d6ccba;border-radius:16px;background:rgba(255,253,249,.5)}
 .vacio h3{margin:0 0 6px;font:700 22px var(--serif);color:var(--ink)}
 .vacio p{margin:0}
+.filtros{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.filtros label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+.filtros select{width:auto;min-width:150px}
+.etiquetas{display:flex;gap:6px;flex-wrap:wrap}
+.etiquetas span{padding:2px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent-d);font-size:12px;font-weight:600}
+.acciones{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.acciones form{margin:0}
+button.peligro{padding:6px 14px;font-size:12.5px;color:#a32a1d;border-color:#e3b9b3}
+button.peligro:hover:not(:disabled){background:#fbeae7;color:#a32a1d}
+dialog{border:0;border-radius:16px;padding:24px 26px;width:min(380px,92vw);background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(29,27,25,.45)}
+dialog h3{margin:0 0 6px;font:700 22px var(--serif)}
+dialog .hint{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.dlg-acciones{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+button.danger{background:#a32a1d}
+button.danger:hover:not(:disabled){background:#82210f;box-shadow:0 6px 14px rgba(163,42,29,.28)}

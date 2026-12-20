@@ -83,7 +83,7 @@ class ProbadorTests(TestCase):
         r = self.guardar(prendas=['playera_negra', 'no_existe'])
         self.assertEqual(r.status_code, 200)
         o = Outfit.objects.get()
-        self.assertTrue(o.imagen.name.startswith('outfits/'))
+        self.assertRegex(o.imagen.name, r'^outfits/outfit_[0-9a-f]{8}\.jpg$')
         self.assertTrue(o.imagen.storage.exists(o.imagen.name))
         self.assertEqual([p.slug for p in o.prendas.all()], ['playera_negra'])
 
@@ -102,3 +102,43 @@ class ProbadorTests(TestCase):
         self.guardar()
         r = self.client.get(reverse('probador:outfits'))
         self.assertContains(r, Outfit.objects.get().imagen.url)
+
+    def test_guardar_outfit_con_ocasion_y_clima(self):
+        r = self.guardar(ocasion='citas', clima='frio')
+        self.assertEqual(r.status_code, 200)
+        o = Outfit.objects.get()
+        self.assertEqual((o.ocasion, o.clima), ('citas', 'frio'))
+
+    def test_guardar_outfit_rechaza_ocasion_o_clima_invalidos(self):
+        self.assertEqual(self.guardar(ocasion='fiesta').status_code, 400)
+        self.assertEqual(self.guardar(clima='nieve').status_code, 400)
+        self.assertFalse(Outfit.objects.exists())
+
+    def test_galeria_filtra_por_ocasion_y_clima(self):
+        self.guardar(ocasion='citas', clima='frio')
+        self.guardar(ocasion='citas', clima='calor')
+        self.guardar(ocasion='trabajo', clima='frio')
+        url = reverse('probador:outfits')
+        self.assertEqual(len(self.client.get(url).context['outfits']), 3)
+        self.assertEqual(len(self.client.get(url, {'ocasion': 'citas'}).context['outfits']), 2)
+        self.assertEqual(len(self.client.get(url, {'clima': 'frio'}).context['outfits']), 2)
+        self.assertEqual(len(self.client.get(url, {'ocasion': 'citas', 'clima': 'frio'}).context['outfits']), 1)
+        # Un valor desconocido se ignora en lugar de vaciar la galería.
+        self.assertEqual(len(self.client.get(url, {'ocasion': 'fiesta'}).context['outfits']), 3)
+
+    def test_eliminar_outfit_borra_registro_y_archivo(self):
+        self.guardar()
+        o = Outfit.objects.get()
+        nombre, storage = o.imagen.name, o.imagen.storage
+        self.assertTrue(storage.exists(nombre))
+        r = self.client.post(reverse('probador:eliminar_outfit', args=[o.pk]), {'ocasion': 'citas', 'clima': ''})
+        self.assertRedirects(r, reverse('probador:outfits') + '?ocasion=citas')
+        self.assertFalse(Outfit.objects.exists())
+        self.assertFalse(storage.exists(nombre))
+
+    def test_eliminar_outfit_solo_post_y_404_si_no_existe(self):
+        self.guardar()
+        o = Outfit.objects.get()
+        self.assertEqual(self.client.get(reverse('probador:eliminar_outfit', args=[o.pk])).status_code, 405)
+        self.assertTrue(Outfit.objects.exists())
+        self.assertEqual(self.client.post(reverse('probador:eliminar_outfit', args=[9999])).status_code, 404)

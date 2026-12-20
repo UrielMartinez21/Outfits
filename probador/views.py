@@ -1,10 +1,11 @@
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.views.decorators.http import require_http_methods, require_POST
 
 from .forms import OutfitForm, PrendaForm, slug_de
-from .models import CATEGORIAS_UNICAS, Categoria, Outfit, Prenda
+from .models import CATEGORIAS_UNICAS, Categoria, Clima, Ocasion, Outfit, Prenda
 
 
 def index(request):
@@ -19,7 +20,11 @@ def index(request):
         ],
         'guardar_url': reverse('probador:guardar_outfit'),
     }
-    return render(request, 'probador/index.html', {'catalogo': catalogo})
+    return render(request, 'probador/index.html', {
+        'catalogo': catalogo,
+        'ocasiones': Ocasion.choices,
+        'climas': Clima.choices,
+    })
 
 
 @require_http_methods(['GET', 'POST'])
@@ -64,5 +69,34 @@ def guardar_outfit(request):
 
 
 def outfits(request):
+    ocasion = request.GET.get('ocasion', '')
+    clima = request.GET.get('clima', '')
+    if ocasion not in Ocasion.values:
+        ocasion = ''
+    if clima not in Clima.values:
+        clima = ''
     lista = Outfit.objects.prefetch_related('prendas')
-    return render(request, 'probador/outfits.html', {'outfits': lista})
+    if ocasion:
+        lista = lista.filter(ocasion=ocasion)
+    if clima:
+        lista = lista.filter(clima=clima)
+    return render(request, 'probador/outfits.html', {
+        'outfits': lista,
+        'ocasiones': Ocasion.choices,
+        'climas': Clima.choices,
+        'ocasion': ocasion,
+        'clima': clima,
+    })
+
+
+@require_POST
+def eliminar_outfit(request, pk):
+    outfit = get_object_or_404(Outfit, pk=pk)
+    outfit.imagen.delete(save=False)  # borra también el archivo de media/
+    outfit.delete()
+    # Conserva los filtros activos al volver a la galería.
+    destino = reverse('probador:outfits')
+    filtros = {k: v for k in ('ocasion', 'clima') if (v := request.POST.get(k))}
+    if filtros:
+        destino += '?' + urlencode(filtros)
+    return redirect(destino)

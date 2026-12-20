@@ -12,5 +12,6 @@ class PrendaAdmin(admin.ModelAdmin):
 
 @admin.register(Outfit)
 class OutfitAdmin(admin.ModelAdmin):
-    list_display = ('__str__', 'creado')
+    list_display = ('__str__', 'ocasion', 'clima', 'creado')
+    list_filter = ('ocasion', 'clima')
     filter_horizontal = ('prendas',)

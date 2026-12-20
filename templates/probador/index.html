@@ -31,6 +31,22 @@
   <canvas id="cv" style="display:none"></canvas>
 </div>
 {% csrf_token %}
+<dialog id="dlgGuardar" aria-labelledby="dlgTitulo">
+  <form method="dialog" id="frmGuardar">
+    <h3 id="dlgTitulo">Guardar outfit</h3>
+    <p class="hint">Elige para qué ocasión y clima es este outfit. Es opcional.</p>
+    <label class="fld">Ocasión
+      <select id="selOcasion"><option value="">Sin especificar</option>{% for v, l in ocasiones %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+    </label>
+    <label class="fld">Clima
+      <select id="selClima"><option value="">Sin especificar</option>{% for v, l in climas %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+    </label>
+    <div class="dlg-acciones">
+      <button type="button" id="btnCancelar" class="sec">Cancelar</button>
+      <button type="submit" id="btnConfirmar">Guardar</button>
+    </div>
+  </form>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 {{ catalogo|json_script:"catalogo" }}
 {% endblock %}

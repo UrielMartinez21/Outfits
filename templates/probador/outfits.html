@@ -8,6 +8,22 @@
     <h1><small>Whoami</small>Mis outfits</h1>
     <a class="link-btn" href="{% url 'probador:index' %}">&larr; Volver al probador</a>
   </header>
+  <form class="filtros" method="get" action="{% url 'probador:outfits' %}">
+    <label>Ocasión
+      <select name="ocasion" onchange="this.form.submit()">
+        <option value="">Todas</option>
+        {% for v, l in ocasiones %}<option value="{{ v }}"{% if v == ocasion %} selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Clima
+      <select name="clima" onchange="this.form.submit()">
+        <option value="">Todos</option>
+        {% for v, l in climas %}<option value="{{ v }}"{% if v == clima %} selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </label>
+    {% if ocasion or clima %}<a class="link-btn" href="{% url 'probador:outfits' %}">Quitar filtros</a>{% endif %}
+    <noscript><button type="submit">Filtrar</button></noscript>
+  </form>
   {% if outfits %}
   <div class="galeria">
     {% for o in outfits %}
@@ -15,11 +31,25 @@
       <a href="{{ o.imagen.url }}" target="_blank" rel="noopener"><img src="{{ o.imagen.url }}" alt="Outfit del {{ o.creado|date:'d/m/Y H:i' }}" loading="lazy"></a>
       <figcaption>
         <time datetime="{{ o.creado|date:'c' }}">{{ o.creado|date:"d/m/Y H:i" }}</time>
+        {% if o.ocasion or o.clima %}<div class="etiquetas">{% if o.ocasion %}<span>{{ o.get_ocasion_display }}</span>{% endif %}{% if o.clima %}<span>{{ o.get_clima_display }}</span>{% endif %}</div>{% endif %}
         {% if o.prendas.all %}<p>{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-        <a href="{{ o.imagen.url }}" download>Descargar</a>
+        <div class="acciones">
+          <a href="{{ o.imagen.url }}" download>Descargar</a>
+          <form method="post" action="{% url 'probador:eliminar_outfit' o.pk %}" class="form-eliminar">
+            {% csrf_token %}
+            <input type="hidden" name="ocasion" value="{{ ocasion }}">
+            <input type="hidden" name="clima" value="{{ clima }}">
+            <button type="submit" class="sec peligro">Eliminar</button>
+          </form>
+        </div>
       </figcaption>
     </figure>
     {% endfor %}
+  </div>
+  {% elif ocasion or clima %}
+  <div class="vacio">
+    <h3>Ningún outfit coincide con el filtro</h3>
+    <p>Prueba con otra ocasión o clima, o quita los filtros.</p>
   </div>
   {% else %}
   <div class="vacio">
@@ -28,4 +58,13 @@
   </div>
   {% endif %}
 </div>
+<dialog id="dlgEliminar" aria-labelledby="dlgElimTitulo">
+  <h3 id="dlgElimTitulo">¿Eliminar este outfit?</h3>
+  <p class="hint">Se borrará el outfit y su imagen. No se puede deshacer.</p>
+  <div class="dlg-acciones">
+    <button type="button" id="btnElimCancelar" class="sec">Cancelar</button>
+    <button type="button" id="btnElimConfirmar" class="danger">Eliminar</button>
+  </div>
+</dialog>
 {% endblock %}
+{% block js %}<script src="{% static 'js/probador/outfits.js' %}"></script>{% endblock %}

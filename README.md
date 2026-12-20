@@ -33,7 +33,7 @@ static/
   css/probador/              probador.css, agregar.css
   js/probador/               config.js, avisos.js, render.js, app.js, agregar.js
   images/
-media/outfits/<año>/<mes>/   Outfits guardados desde el probador
+media/outfits/             Outfits guardados desde el probador
 media/prendas/<carpeta>/     Fotos subidas (chaquetas, sueteres, sudaderas, camisas, playeras, pantalones, calzado)
 ```
 

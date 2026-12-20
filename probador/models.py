@@ -1,4 +1,5 @@
 import os
+import uuid
 
 from django.db import models
 from django.utils import timezone
@@ -47,8 +48,27 @@ class Prenda(models.Model):
     def __str__(self):
         return self.nombre
 
+def ruta_outfit(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()
+    return f'outfits/outfit_{uuid.uuid4().hex[:8]}{ext}'
+
+
+class Ocasion(models.TextChoices):
+    AMIGOS = 'amigos', 'Amigos'
+    CITAS = 'citas', 'Citas'
+    TRABAJO = 'trabajo', 'Trabajo'
+
+
+class Clima(models.TextChoices):
+    CALOR = 'calor', 'Calor'
+    TEMPLADO = 'templado', 'Templado'
+    FRIO = 'frio', 'Frío'
+
+
 class Outfit(models.Model):
-    imagen = models.ImageField(upload_to='outfits/%Y/%m/')
+    imagen = models.ImageField(upload_to=ruta_outfit)
+    ocasion = models.CharField(max_length=20, choices=Ocasion.choices, blank=True)
+    clima = models.CharField(max_length=20, choices=Clima.choices, blank=True)
     prendas = models.ManyToManyField(Prenda, related_name='outfits', blank=True)
     creado = models.DateTimeField(default=timezone.now, editable=False)
 

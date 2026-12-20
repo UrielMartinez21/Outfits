@@ -151,11 +151,17 @@ async function saveImage() {
     if (!blob) throw new Error('No se pudo generar la imagen.');
     const fd = new FormData();
     fd.append('imagen', blob, 'outfit.jpg');
+    fd.append('ocasion', $('selOcasion').value);
+    fd.append('clima', $('selClima').value);
     chosen().forEach(it => fd.append('prendas', it.id));
     const r = await fetch(GUARDAR_URL, { method: 'POST', body: fd, headers: { 'X-CSRFToken': csrfToken() } });
     let data = {};
     try { data = await r.json(); } catch (e) {}
     if (!r.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar el outfit.');
+    sel.clear();
+    $('selOcasion').value = '';
+    $('selClima').value = '';
+    refresh();
     toast('Outfit guardado en Mis outfits');
   } catch (e) {
     toast(e.message);
@@ -164,7 +170,10 @@ async function saveImage() {
   }
 }
 $('btnClear').onclick = () => { sel.clear(); refresh(); toast('Outfit limpio'); };
-$('btnSave').onclick = saveImage;
+const dlg = $('dlgGuardar');
+$('btnSave').onclick = () => dlg.showModal();
+$('btnCancelar').onclick = () => dlg.close();
+$('frmGuardar').onsubmit = e => { e.preventDefault(); dlg.close(); saveImage(); };
 
 buildPanel();
 refresh();
