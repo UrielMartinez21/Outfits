@@ -41,12 +41,23 @@ class Prenda(models.Model):
     categoria = models.CharField(max_length=20, choices=Categoria.choices)
     imagen = models.ImageField(upload_to=ruta_imagen)
     creada = models.DateTimeField(default=timezone.now, editable=False)
+    modificada = models.DateTimeField(default=timezone.now, editable=False)
 
     class Meta:
         ordering = ['nombre']
 
     def __str__(self):
         return self.nombre
+
+    def save(self, *args, **kwargs):
+        self.modificada = timezone.now()
+        super().save(*args, **kwargs)
+
+    @property
+    def url_imagen(self):
+        # El parámetro v evita que el navegador muestre la foto anterior tras editarla.
+        return f'{self.imagen.url}?v={int(self.modificada.timestamp())}'
+
 
 def ruta_outfit(instance, filename):
     ext = os.path.splitext(filename)[1].lower()

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Mis prendas{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/probador/outfits.css' %}"><link rel="stylesheet" href="{% static 'css/probador/prendas.css' %}">{% endblock %}
+{% block body %}
+<div class="page">
+  <header class="top">
+    <h1><small>Whoami</small>Mis prendas</h1>
+    <div class="acciones">
+      <a class="link-btn" href="{% url 'probador:agregar' %}">+ Agregar prenda nueva</a>
+      <a class="link-btn" href="{% url 'probador:index' %}">&larr; Volver al probador</a>
+    </div>
+  </header>
+  {% for m in messages %}<div class="aviso" role="status">{{ m }}</div>{% endfor %}
+  {% for etiqueta, lista in grupos %}
+  <h2 class="cat">{{ etiqueta }}<small>{{ lista|length }}</small></h2>
+  <div class="galeria prendas">
+    {% for p in lista %}
+    <figure class="card">
+      <img src="{{ p.url_imagen }}" alt="{{ p.nombre }}" loading="lazy">
+      <figcaption>
+        <span class="nombre">{{ p.nombre }}</span>
+        <div class="acciones">
+          <a class="link-btn" href="{% url 'probador:editar_prenda' p.slug %}">Editar</a>
+          <form method="post" action="{% url 'probador:eliminar_prenda' p.slug %}" class="form-eliminar">
+            {% csrf_token %}
+            <button type="submit" class="sec peligro">Eliminar</button>
+          </form>
+        </div>
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% empty %}
+  <div class="vacio">
+    <h3>Todavía no tienes prendas</h3>
+    <p>Agrega la primera con «Agregar prenda nueva».</p>
+  </div>
+  {% endfor %}
+</div>
+<dialog id="dlgEliminar" aria-labelledby="dlgElimTitulo">
+  <h3 id="dlgElimTitulo">¿Eliminar esta prenda?</h3>
+  <p class="hint">Se borrará la prenda y su foto, y dejará de aparecer en el probador. Los outfits ya guardados no cambian. No se puede deshacer.</p>
+  <div class="dlg-acciones">
+    <button type="button" id="btnElimCancelar" class="sec">Cancelar</button>
+    <button type="button" id="btnElimConfirmar" class="danger">Eliminar</button>
+  </div>
+</dialog>
+{% endblock %}
+{% block js %}
+<script src="{% static 'js/probador/eliminar.js' %}"></script>
+<script src="{% static 'js/probador/notificacion.js' %}"></script>
+{% endblock %}

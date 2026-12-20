@@ -1,10 +1,11 @@
+from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .forms import OutfitForm, PrendaForm, slug_de
+from .forms import OutfitForm, PrendaForm, PrendaImagenForm, slug_de
 from .models import CATEGORIAS_UNICAS, Categoria, Clima, Ocasion, Outfit, Prenda
 
 
@@ -15,7 +16,7 @@ def index(request):
             for c in Categoria
         ],
         'items': [
-            {'id': p.slug, 'cat': p.categoria, 'name': p.nombre, 'img': p.imagen.url}
+            {'id': p.slug, 'cat': p.categoria, 'name': p.nombre, 'img': p.url_imagen}
             for p in Prenda.objects.all()
         ],
         'guardar_url': reverse('probador:guardar_outfit'),
@@ -100,3 +101,43 @@ def eliminar_outfit(request, pk):
     if filtros:
         destino += '?' + urlencode(filtros)
     return redirect(destino)
+
+def prendas(request):
+    todas = list(Prenda.objects.all())
+    grupos = [
+        (c.label, [p for p in todas if p.categoria == c.value])
+        for c in Categoria
+    ]
+    return render(request, 'probador/prendas.html', {
+        'grupos': [(etiqueta, lista) for etiqueta, lista in grupos if lista],
+        'total': len(todas),
+    })
+
+
+@require_http_methods(['GET', 'POST'])
+def editar_prenda(request, slug):
+    prenda = get_object_or_404(Prenda, slug=slug)
+    if request.method == 'GET':
+        editar = {'nombre': prenda.nombre, 'url': prenda.url_imagen, 'volver': reverse('probador:prendas')}
+        return render(request, 'probador/agregar.html', {
+            'categorias': Categoria.choices,
+            'prenda': prenda,
+            'editar': editar,
+        })
+    form = PrendaImagenForm(request.POST, request.FILES)
+    if not form.is_valid():
+        errores = ' '.join(e for lista in form.errors.values() for e in lista)
+        return JsonResponse({'ok': False, 'error': errores}, status=400)
+    prenda.imagen.delete(save=False)  # evita que el almacenamiento renombre el archivo nuevo
+    prenda.imagen = form.cleaned_data['imagen']
+    prenda.save()
+    messages.success(request, f'Se guardaron los cambios de «{prenda.nombre}».')
+    return JsonResponse({'ok': True, 'slug': prenda.slug, 'url': prenda.url_imagen})
+
+
+@require_POST
+def eliminar_prenda(request, slug):
+    prenda = get_object_or_404(Prenda, slug=slug)
+    prenda.imagen.delete(save=False)  # borra también el archivo de media/
+    prenda.delete()
+    return redirect('probador:prendas')

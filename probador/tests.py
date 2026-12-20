@@ -1,4 +1,5 @@
 import io
+import os
 import shutil
 import tempfile
 
@@ -24,6 +25,11 @@ class ProbadorTests(TestCase):
     def tearDownClass(cls):
         super().tearDownClass()
         shutil.rmtree(MEDIA_TMP, ignore_errors=True)
+
+    def tearDown(self):
+        # Cada prueba parte de una carpeta de media vacía.
+        for hijo in os.listdir(MEDIA_TMP):
+            shutil.rmtree(os.path.join(MEDIA_TMP, hijo), ignore_errors=True)
 
     def subir(self, nombre='Camisa blanca lisa', categoria='camisa', **extra):
         return self.client.post(
@@ -142,3 +148,80 @@ class ProbadorTests(TestCase):
         self.assertEqual(self.client.get(reverse('probador:eliminar_outfit', args=[o.pk])).status_code, 405)
         self.assertTrue(Outfit.objects.exists())
         self.assertEqual(self.client.post(reverse('probador:eliminar_outfit', args=[9999])).status_code, 404)
+
+    def test_pantalla_de_prendas_lista_por_categoria(self):
+        self.subir()
+        r = self.client.get(reverse('probador:prendas'))
+        self.assertContains(r, 'Camisa blanca lisa')
+        self.assertContains(r, reverse('probador:editar_prenda', args=['camisa_blanca_lisa']))
+        self.assertEqual(self.client.get(reverse('probador:prendas')).context['total'], 1)
+
+    def test_pantalla_de_prendas_vacia(self):
+        self.assertContains(self.client.get(reverse('probador:prendas')), 'Todavía no tienes prendas')
+
+    def test_pagina_editar_prenda_carga_el_editor(self):
+        self.subir()
+        r = self.client.get(reverse('probador:editar_prenda', args=['camisa_blanca_lisa']))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Guardar cambios')
+        self.assertContains(r, 'id="editar"')
+        self.assertEqual(self.client.get(reverse('probador:editar_prenda', args=['nada'])).status_code, 404)
+
+    def test_editar_prenda_reemplaza_la_foto_sin_cambiar_nombre_ni_categoria(self):
+        self.subir()
+        p = Prenda.objects.get()
+        antes = p.modificada
+        r = self.client.post(
+            reverse('probador:editar_prenda', args=[p.slug]),
+            {'imagen': imagen('nueva.jpg', (10, 200, 10))},
+        )
+        self.assertEqual(r.status_code, 200)
+        p.refresh_from_db()
+        self.assertEqual((p.slug, p.nombre, p.categoria), ('camisa_blanca_lisa', 'Camisa blanca lisa', 'camisa'))
+        self.assertEqual(p.imagen.name, 'prendas/camisas/camisa_blanca_lisa.jpg')
+        self.assertTrue(p.imagen.storage.exists(p.imagen.name))
+        self.assertFalse(p.imagen.storage.exists('prendas/camisas/camisa_blanca_lisa.png'))
+        self.assertGreater(p.modificada, antes)
+        self.assertIn('?v=', r.json()['url'])
+
+    def test_editar_prenda_rechaza_archivo_invalido(self):
+        self.subir()
+        p = Prenda.objects.get()
+        falso = SimpleUploadedFile('x.png', b'no soy una imagen', content_type='image/png')
+        r = self.client.post(reverse('probador:editar_prenda', args=[p.slug]), {'imagen': falso})
+        self.assertEqual(r.status_code, 400)
+        p.refresh_from_db()
+        self.assertTrue(p.imagen.storage.exists(p.imagen.name))
+
+    def test_eliminar_prenda_borra_registro_y_archivo(self):
+        self.subir()
+        p = Prenda.objects.get()
+        nombre, storage = p.imagen.name, p.imagen.storage
+        r = self.client.post(reverse('probador:eliminar_prenda', args=[p.slug]))
+        self.assertRedirects(r, reverse('probador:prendas'))
+        self.assertFalse(Prenda.objects.exists())
+        self.assertFalse(storage.exists(nombre))
+
+    def test_eliminar_prenda_no_borra_los_outfits_que_la_usan(self):
+        self.subir()
+        self.guardar(prendas=['camisa_blanca_lisa'])
+        self.client.post(reverse('probador:eliminar_prenda', args=['camisa_blanca_lisa']))
+        self.assertEqual(Outfit.objects.count(), 1)
+
+    def test_eliminar_prenda_solo_post(self):
+        self.subir()
+        self.assertEqual(self.client.get(reverse('probador:eliminar_prenda', args=['camisa_blanca_lisa'])).status_code, 405)
+        self.assertTrue(Prenda.objects.exists())
+
+    def test_editar_prenda_deja_aviso_en_mis_prendas(self):
+        self.subir()
+        self.client.post(reverse('probador:editar_prenda', args=['camisa_blanca_lisa']), {'imagen': imagen('n.jpg')})
+        r = self.client.get(reverse('probador:prendas'))
+        self.assertContains(r, 'Se guardaron los cambios de «Camisa blanca lisa».')
+        # El aviso se muestra una sola vez.
+        self.assertNotContains(self.client.get(reverse('probador:prendas')), 'Se guardaron los cambios')
+
+    def test_pagina_editar_incluye_url_de_regreso(self):
+        self.subir()
+        r = self.client.get(reverse('probador:editar_prenda', args=['camisa_blanca_lisa']))
+        self.assertContains(r, reverse('probador:prendas'))

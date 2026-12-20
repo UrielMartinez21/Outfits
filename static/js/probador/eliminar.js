@@ -1,4 +1,4 @@
-/* Confirmación de eliminación con modal en la galería de outfits. */
+/* Confirmación de eliminación con modal (galería de outfits y de prendas). */
 const dlg = document.getElementById('dlgEliminar');
 let formPendiente = null;
 document.querySelectorAll('.form-eliminar').forEach(f => {

@@ -1,30 +1,38 @@
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d', { willReadFrequently: true });
 const MAXD = 1600;
+// En modo edición (/prendas/<slug>/editar/) la página incluye los datos de la prenda.
+const EDIT_EL = document.getElementById('editar');
+const EDIT = EDIT_EL ? JSON.parse(EDIT_EL.textContent) : null;
 let S = null, raf = 0, lasso = [], drawing = false, last = null;
 const status = t => { $('status').textContent = t; };
 const E0 = () => ({ bright: 0, contrast: 0, sat: 0, sharp: 0, shadow: 0, gamma: 1, lo: 0, hi: 255 });
 
 /* ---------- cargar imagen ---------- */
-async function loadFile(f) {
+async function loadFile(f, inicial = false) {
+  if (EDIT && !inicial) return; // al editar no se cambia la foto, solo se retoca
   if (!f || !/^image\//.test(f.type)) { status('Ese archivo no es una imagen.'); return; }
   const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
   const s = Math.min(1, MAXD / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * s), h = Math.round(bmp.height * s);
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h);
-  S = { w, h, orig: g.getImageData(0, 0, w, h), mask: new Uint8Array(w * h).fill(255), undo: [], e: E0(), erode: 0, feather: 0, cut: false };
+  const orig = g.getImageData(0, 0, w, h), mask = new Uint8Array(w * h).fill(255); let cut = false;
+  if (inicial) for (let i = 0, p = 3; i < mask.length; i++, p += 4) if (orig.data[p] < 255) { mask[i] = orig.data[p]; cut = true; } // conserva la transparencia de la prenda guardada
+  S = { w, h, orig, mask, undo: [], e: E0(), erode: 0, feather: 0, cut };
   lasso = []; cv.width = w; cv.height = h; cv.style.display = 'block'; $('empty').style.display = 'none';
-  $('fname').value = (f.name || 'prenda').replace(/\.[^.]+$/, '');
+  if (!EDIT) $('fname').value = (f.name || 'prenda').replace(/\.[^.]+$/, '');
   ['btnEnh', 'btnNoEnh', 'btnSave', 'btnReset'].forEach(id => $(id).disabled = false); $('btnUndo').disabled = true;
-  syncSliders(); schedule(); status('Imagen cargada (' + w + 'x' + h + '). Recorta la prenda con el lazo.');
+  syncSliders(); schedule(); status(EDIT ? 'Prenda cargada. Retoca el recorte o aplica mejoras y guarda los cambios.' : 'Imagen cargada (' + w + 'x' + h + '). Recorta la prenda con el lazo.');
 }
-$('btnUp').onclick = () => $('file').click();
-$('file').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+if (!EDIT) {
+  $('btnUp').onclick = () => $('file').click();
+  $('file').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+}
 document.body.addEventListener('dragover', e => e.preventDefault());
 document.body.addEventListener('drop', e => { e.preventDefault(); $('stage').classList.remove('drag'); loadFile(e.dataTransfer.files[0]); });
 document.body.addEventListener('dragenter', () => $('stage').classList.add('drag'));
 document.body.addEventListener('dragleave', e => { if (!e.relatedTarget) $('stage').classList.remove('drag'); });
-$('empty').onclick = () => $('file').click();
+$('empty').onclick = () => { if (!EDIT) $('file').click(); };
 window.addEventListener('paste', e => { const it = [...(e.clipboardData?.files || [])].find(f => /^image\//.test(f.type)); if (it) loadFile(it); });
 
 /* ---------- ajustes de imagen ---------- */
@@ -188,7 +196,8 @@ function csrfToken() { return document.querySelector('[name=csrfmiddlewaretoken]
 
 async function enviar(blob, filename, nombre, categoria, reemplazar) {
   const fd = new FormData();
-  fd.append('nombre', nombre); fd.append('categoria', categoria); fd.append('imagen', blob, filename);
+  fd.append('imagen', blob, filename);
+  if (!EDIT) { fd.append('nombre', nombre); fd.append('categoria', categoria); }
   if (reemplazar) fd.append('reemplazar', '1');
   const r = await fetch(location.pathname, { method: 'POST', body: fd, headers: { 'X-CSRFToken': csrfToken() } });
   let data = {}; try { data = await r.json(); } catch (e) {}
@@ -197,16 +206,26 @@ async function enviar(blob, filename, nombre, categoria, reemplazar) {
 
 $('btnSave').onclick = async () => {
   if (!S) return;
-  const nombre = $('fname').value.trim(); if (!nombre) { status('Escribe un nombre para la prenda.'); $('fname').focus(); return; }
-  const cat = $('catSel').value; if (!cat) { status('Elige la categor\u00eda de la prenda.'); $('catSel').focus(); return; }
+  let nombre = '', cat = '';
+  if (!EDIT) {
+    nombre = $('fname').value.trim(); if (!nombre) { status('Escribe un nombre para la prenda.'); $('fname').focus(); return; }
+    cat = $('catSel').value; if (!cat) { status('Elige la categor\u00eda de la prenda.'); $('catSel').focus(); return; }
+  }
   const png = $('fmt').value === 'png', filename = 'prenda' + (png ? '.png' : '.jpg');
   const blob = await new Promise(r => buildExport().toBlob(r, png ? 'image/png' : 'image/jpeg', 0.93));
   $('btnSave').disabled = true; status('Guardando...');
   try {
     let res = await enviar(blob, filename, nombre, cat, false);
     if (res.status === 409 && confirm(res.data.error + ' \u00bfReemplazarla?')) res = await enviar(blob, filename, nombre, cat, true);
+    if (res.data.ok && EDIT) { status('Cambios guardados. Volviendo a Mis prendas...'); location.href = EDIT.volver; return; }
     if (res.data.ok) status('Guardada (' + Math.round(blob.size / 1024) + ' KB). Ya aparece en el probador.');
     else status(res.status === 409 ? 'No se guard\u00f3.' : 'Error: ' + (res.data.error || res.status));
   } catch (e) { status('Error al guardar: ' + e.message); }
   $('btnSave').disabled = false;
 };
+/* ---------- modo edición: carga la foto guardada ---------- */
+if (EDIT) {
+  fetch(EDIT.url).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then(b => loadFile(new File([b], EDIT.nombre, { type: b.type }), true))
+    .catch(() => status('No se pudo cargar la foto de la prenda.'));
+}

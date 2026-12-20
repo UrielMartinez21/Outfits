@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Agregar prenda{% endblock %}
+{% block title %}{% if prenda %}Editar prenda{% else %}Agregar prenda{% endif %}{% endblock %}
 {% block css %}<link rel="stylesheet" href="{% static 'css/probador/agregar.css' %}">{% endblock %}
 {% block body %}
 {% csrf_token %}
 <header id="top">
   <div class="brand">
     <small>Whoami</small>
-    <h1>Agregar prenda</h1>
+    <h1>{% if prenda %}Editar prenda{% else %}Agregar prenda{% endif %}</h1>
   </div>
   <span class="sp"></span>
-  <button id="btnUp">Subir imagen</button>
+  {% if not prenda %}<button id="btnUp">Subir imagen</button>{% endif %}
   <input type="file" id="file" accept="image/*" hidden>
-  <a class="link-btn" href="{% url 'probador:index' %}">&larr; Volver al probador</a>
+  {% if prenda %}<a class="link-btn" href="{% url 'probador:prendas' %}">&larr; Mis prendas</a>{% else %}<a class="link-btn" href="{% url 'probador:index' %}">&larr; Volver al probador</a>{% endif %}
 </header>
 
 <div id="body">
@@ -72,6 +72,7 @@
 
     <section class="card">
       <h2><b>3</b>Gu&aacute;rdala</h2>
+      {% if prenda %}<p class="note">Prenda: <b>{{ prenda.nombre }}</b>. Al guardar se reemplaza su foto actual; el nombre y la categor&iacute;a no cambian.</p>{% else %}
       <label class="fld">Nombre de la prenda<input type="text" id="fname" placeholder="ej. Camisa blanca lisa" maxlength="120"></label>
       <label class="fld">Categor&iacute;a
         <select id="catSel">
@@ -79,6 +80,7 @@
           {% for valor, etiqueta in categorias %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}
         </select>
       </label>
+      {% endif %}
       <label class="fld">Formato
         <select id="fmt">
           <option value="png">PNG con fondo transparente</option>
@@ -90,7 +92,7 @@
     </section>
 
     <div class="savebar">
-      <button id="btnSave" class="big" disabled>Guardar prenda</button>
+      <button id="btnSave" class="big" disabled>{% if prenda %}Guardar cambios{% else %}Guardar prenda{% endif %}</button>
       <p class="note" id="saveNote">Se guarda en el servidor y aparece de inmediato en el probador.</p>
     </div>
   </aside>
@@ -98,13 +100,13 @@
   <main id="stage">
     <div id="empty">
       <div class="drop-ico">&#128247;</div>
-      <h3>Sube la foto de tu prenda</h3>
-      <p>Haz clic aqu&iacute;, arrastra una imagen o p&eacute;gala con <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>
+      <h3>{% if prenda %}Cargando la prenda...{% else %}Sube la foto de tu prenda{% endif %}</h3>
+      {% if not prenda %}<p>Haz clic aqu&iacute;, arrastra una imagen o p&eacute;gala con <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>{% endif %}
     </div>
     <canvas id="cv"></canvas>
   </main>
 </div>
-<div id="status" role="status" aria-live="polite">Sube una imagen para empezar.</div>
+<div id="status" role="status" aria-live="polite">{% if prenda %}Cargando la prenda...{% else %}Sube una imagen para empezar.{% endif %}</div>{% if editar %}{{ editar|json_script:"editar" }}{% endif %}
 {% endblock %}
 {% block js %}
 <script src="{% static 'js/probador/agregar.js' %}"></script>

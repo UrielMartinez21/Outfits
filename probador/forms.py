@@ -31,7 +31,17 @@ class PrendaForm(forms.ModelForm):
 class OutfitForm(forms.ModelForm):
     class Meta:
         model = Outfit
-        fields = ['imagen']
+        fields = ['imagen', 'ocasion', 'clima']
+
+    def clean_imagen(self):
+        imagen = self.cleaned_data['imagen']
+        if imagen.size > MAX_BYTES:
+            raise forms.ValidationError('La imagen pesa más de 10 MB.')
+        return imagen
+
+
+class PrendaImagenForm(forms.Form):
+    imagen = forms.ImageField()
 
     def clean_imagen(self):
         imagen = self.cleaned_data['imagen']
