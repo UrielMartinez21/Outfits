@@ -28,3 +28,20 @@ dialog .hint{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}
 .dlg-acciones{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
 button.danger{background:#a32a1d}
 button.danger:hover:not(:disabled){background:#82210f;box-shadow:0 6px 14px rgba(163,42,29,.28)}
+/* Visor de outfit en la misma pestaña */
+dialog.visor{width:fit-content;height:fit-content;max-width:94vw;max-height:94vh;margin:auto;padding:0;background:transparent;box-shadow:none;overflow:visible}
+dialog.visor::backdrop{background:rgba(20,18,16,.82)}
+.visor img{display:block;margin:0 auto;max-width:94vw;max-height:calc(94vh - 40px);width:auto;height:auto;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.visor-fecha{margin:10px 0 0;text-align:center;color:#f4f1ea;font-size:13.5px;font-weight:600}
+.visor-cerrar{position:fixed;top:16px;right:18px;width:42px;height:42px;padding:0;font-size:24px;line-height:1;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.visor-cerrar:hover:not(:disabled){background:rgba(255,255,255,.3);box-shadow:none}
+.ver-outfit{display:block;cursor:zoom-in}
+/* Oculta la barra de desplazamiento; se sigue desplazando con la rueda, el teclado o el dedo. */
+#app{scrollbar-width:none}
+#app::-webkit-scrollbar{display:none}
+/* Tarjetas compactas en Mis outfits: la miniatura se ajusta al alto de la ventana para que la
+   tarjeta completa quepa en pantalla. Al hacer clic se abre el outfit en grande. */
+.galeria.outfits{grid-template-columns:repeat(auto-fill,minmax(210px,250px));gap:16px}
+.galeria.outfits .card img{height:clamp(150px,34vh,280px);object-fit:contain;padding:8px}
+.galeria.outfits figcaption{padding:8px 12px 12px;gap:5px}
+.galeria.outfits .prendas-lista{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px}

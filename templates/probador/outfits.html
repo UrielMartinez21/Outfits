@@ -24,14 +24,14 @@
     <noscript><button type="submit">Filtrar</button></noscript>
   </form>
   {% if outfits %}
-  <div class="galeria">
+  <div class="galeria outfits">
     {% for o in outfits %}
     <figure class="card">
-      <a href="{{ o.imagen.url }}" target="_blank" rel="noopener"><img src="{{ o.imagen.url }}" alt="Outfit del {{ o.creado|date:'d/m/Y H:i' }}" loading="lazy"></a>
+      <a href="{{ o.imagen.url }}" class="ver-outfit" data-fecha="{{ o.creado|date:'d/m/Y H:i' }}" aria-label="Ver outfit del {{ o.creado|date:'d/m/Y H:i' }}"><img src="{{ o.imagen.url }}" alt="Outfit del {{ o.creado|date:'d/m/Y H:i' }}" loading="lazy"></a>
       <figcaption>
         <time datetime="{{ o.creado|date:'c' }}">{{ o.creado|date:"d/m/Y H:i" }}</time>
         {% if o.ocasion or o.clima %}<div class="etiquetas">{% if o.ocasion %}<span>{{ o.get_ocasion_display }}</span>{% endif %}{% if o.clima %}<span>{{ o.get_clima_display }}</span>{% endif %}</div>{% endif %}
-        {% if o.prendas.all %}<p>{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+        {% if o.prendas.all %}<p class="prendas-lista" title="{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}">{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
         <div class="acciones">
           <a href="{{ o.imagen.url }}" download>Descargar</a>
           <form method="post" action="{% url 'probador:eliminar_outfit' o.pk %}" class="form-eliminar">
@@ -57,6 +57,11 @@
   </div>
   {% endif %}
 </div>
+<dialog id="visor" class="visor" aria-label="Outfit">
+  <button type="button" id="btnCerrarVisor" class="visor-cerrar" aria-label="Cerrar">&times;</button>
+  <img id="visorImg" alt="">
+  <p id="visorFecha" class="visor-fecha"></p>
+</dialog>
 <dialog id="dlgEliminar" aria-labelledby="dlgElimTitulo">
   <h3 id="dlgElimTitulo">¿Eliminar este outfit?</h3>
   <p class="hint">Se borrará el outfit y su imagen. No se puede deshacer.</p>
@@ -66,4 +71,7 @@
   </div>
 </dialog>
 {% endblock %}
-{% block js %}<script src="{% static_v 'js/probador/eliminar.js' %}"></script>{% endblock %}
+{% block js %}
+<script src="{% static_v 'js/probador/eliminar.js' %}"></script>
+<script src="{% static_v 'js/probador/visor.js' %}"></script>
+{% endblock %}
