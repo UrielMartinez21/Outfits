@@ -13,4 +13,8 @@ urlpatterns = [
     path('outfits/', views.outfits, name='outfits'),
     path('outfits/guardar/', views.guardar_outfit, name='guardar_outfit'),
     path('outfits/<int:pk>/eliminar/', views.eliminar_outfit, name='eliminar_outfit'),
+    path('ocasiones-y-climas/', views.etiquetas, name='etiquetas'),
+    path('ocasiones-y-climas/<str:tipo>/crear/', views.crear_etiqueta, name='crear_etiqueta'),
+    path('ocasiones-y-climas/<str:tipo>/<int:pk>/editar/', views.editar_etiqueta, name='editar_etiqueta'),
+    path('ocasiones-y-climas/<str:tipo>/<int:pk>/eliminar/', views.eliminar_etiqueta, name='eliminar_etiqueta'),
 ]

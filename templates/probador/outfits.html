@@ -30,7 +30,7 @@
       <a href="{{ o.imagen.url }}" class="ver-outfit" data-fecha="{{ o.creado|date:'d/m/Y H:i' }}" aria-label="Ver outfit del {{ o.creado|date:'d/m/Y H:i' }}"><img src="{{ o.imagen.url }}" alt="Outfit del {{ o.creado|date:'d/m/Y H:i' }}" loading="lazy"></a>
       <figcaption>
         <time datetime="{{ o.creado|date:'c' }}">{{ o.creado|date:"d/m/Y H:i" }}</time>
-        {% if o.ocasion or o.clima %}<div class="etiquetas">{% if o.ocasion %}<span>{{ o.get_ocasion_display }}</span>{% endif %}{% if o.clima %}<span>{{ o.get_clima_display }}</span>{% endif %}</div>{% endif %}
+        {% if o.ocasion or o.clima %}<div class="etiquetas">{% if o.ocasion %}<span>{{ o.ocasion.nombre }}</span>{% endif %}{% if o.clima %}<span>{{ o.clima.nombre }}</span>{% endif %}</div>{% endif %}
         {% if o.prendas.all %}<p class="prendas-lista" title="{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}">{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
         <div class="acciones">
           <a href="{{ o.imagen.url }}" download>Descargar</a>

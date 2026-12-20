@@ -8,7 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from .models import Outfit, Prenda
+from .models import Clima, Ocasion, Outfit, Prenda
 
 MEDIA_TMP = tempfile.mkdtemp(prefix='probador_test_')
 
@@ -113,7 +113,7 @@ class ProbadorTests(TestCase):
         r = self.guardar(ocasion='citas', clima='frio')
         self.assertEqual(r.status_code, 200)
         o = Outfit.objects.get()
-        self.assertEqual((o.ocasion, o.clima), ('citas', 'frio'))
+        self.assertEqual((o.ocasion.slug, o.clima.slug), ('citas', 'frio'))
 
     def test_guardar_outfit_rechaza_ocasion_o_clima_invalidos(self):
         self.assertEqual(self.guardar(ocasion='fiesta').status_code, 400)
@@ -239,7 +239,7 @@ class ProbadorTests(TestCase):
             with self.subTest(url=url):
                 r = self.client.get(url)
                 self.assertContains(r, 'id="menuNav"')
-                for destino in ('index', 'prendas', 'outfits', 'agregar'):
+                for destino in ('index', 'prendas', 'outfits', 'agregar', 'etiquetas'):
                     self.assertContains(r, f'href="{reverse("probador:" + destino)}"')
                 # Solo una entrada del menú queda marcada como página actual.
                 self.assertContains(r, 'aria-current="page"', count=1)
@@ -249,3 +249,74 @@ class ProbadorTests(TestCase):
         r = self.client.get(reverse('probador:index'))
         self.assertRegex(r.content.decode(), r'js/probador/render\.js\?v=\d+')
         self.assertRegex(r.content.decode(), r'css/main\.css\?v=\d+')
+
+    # ---------- Ocasiones y climas ----------
+    def test_ocasiones_y_climas_iniciales(self):
+        self.assertEqual(sorted(Ocasion.objects.values_list('slug', flat=True)), ['amigos', 'citas', 'trabajo'])
+        self.assertEqual(sorted(Clima.objects.values_list('slug', flat=True)), ['calor', 'frio', 'templado'])
+
+    def test_pantalla_etiquetas_muestra_ambas_listas_y_usos(self):
+        self.guardar(ocasion='citas', clima='frio')
+        r = self.client.get(reverse('probador:etiquetas'))
+        self.assertContains(r, 'Ocasiones')
+        self.assertContains(r, 'Climas')
+        self.assertContains(r, 'Frío')
+        citas = next(e for s in r.context['secciones'] if s['tipo'] == 'ocasion' for e in s['items'] if e.slug == 'citas')
+        self.assertEqual(citas.usos, 1)
+
+    def test_crear_ocasion_y_usarla_al_guardar_y_filtrar(self):
+        r = self.client.post(reverse('probador:crear_etiqueta', args=['ocasion']), {'nombre': '  Boda   de día '})
+        self.assertRedirects(r, reverse('probador:etiquetas'))
+        boda = Ocasion.objects.get(slug='boda-de-dia')
+        self.assertEqual(boda.nombre, 'Boda de día')
+        # Aparece en el modal del probador y sirve para guardar y filtrar.
+        self.assertContains(self.client.get(reverse('probador:index')), 'value="boda-de-dia"')
+        self.assertEqual(self.guardar(ocasion='boda-de-dia').status_code, 200)
+        self.guardar(ocasion='citas')
+        r = self.client.get(reverse('probador:outfits'), {'ocasion': 'boda-de-dia'})
+        self.assertEqual(len(r.context['outfits']), 1)
+        self.assertContains(r, 'Boda de día')
+
+    def test_crear_clima(self):
+        self.client.post(reverse('probador:crear_etiqueta', args=['clima']), {'nombre': 'Lluvia'})
+        self.assertTrue(Clima.objects.filter(slug='lluvia', nombre='Lluvia').exists())
+
+    def test_crear_rechaza_duplicados_y_nombres_vacios(self):
+        url = reverse('probador:crear_etiqueta', args=['clima'])
+        for nombre in ('frío', 'Frio', '***', ''):
+            with self.subTest(nombre=nombre):
+                self.client.post(url, {'nombre': nombre})
+        self.assertEqual(Clima.objects.count(), 3)
+        r = self.client.post(url, {'nombre': 'frío'}, follow=True)
+        self.assertContains(r, 'Ya existe')
+
+    def test_renombrar_conserva_slug_y_outfits(self):
+        self.guardar(ocasion='citas')
+        citas = Ocasion.objects.get(slug='citas')
+        r = self.client.post(reverse('probador:editar_etiqueta', args=['ocasion', citas.pk]), {'nombre': 'Cita romántica'}, follow=True)
+        self.assertContains(r, '«Citas» ahora se llama «Cita romántica»')
+        citas.refresh_from_db()
+        self.assertEqual((citas.slug, citas.nombre), ('citas', 'Cita romántica'))
+        self.assertEqual(Outfit.objects.get().ocasion, citas)
+
+    def test_renombrar_rechaza_nombre_de_otra(self):
+        citas = Ocasion.objects.get(slug='citas')
+        self.client.post(reverse('probador:editar_etiqueta', args=['ocasion', citas.pk]), {'nombre': 'amigos'})
+        citas.refresh_from_db()
+        self.assertEqual(citas.nombre, 'Citas')
+
+    def test_eliminar_deja_outfits_sin_especificar(self):
+        self.guardar(ocasion='citas', clima='frio')
+        frio = Clima.objects.get(slug='frio')
+        r = self.client.post(reverse('probador:eliminar_etiqueta', args=['clima', frio.pk]))
+        self.assertRedirects(r, reverse('probador:etiquetas'))
+        self.assertFalse(Clima.objects.filter(slug='frio').exists())
+        o = Outfit.objects.get()
+        self.assertIsNone(o.clima)
+        self.assertEqual(o.ocasion.slug, 'citas')
+
+    def test_etiquetas_tipo_invalido_y_solo_post(self):
+        self.assertEqual(self.client.post(reverse('probador:crear_etiqueta', args=['color']), {'nombre': 'Rojo'}).status_code, 404)
+        citas = Ocasion.objects.get(slug='citas')
+        self.assertEqual(self.client.get(reverse('probador:eliminar_etiqueta', args=['ocasion', citas.pk])).status_code, 405)
+        self.assertTrue(Ocasion.objects.filter(pk=citas.pk).exists())

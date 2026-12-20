@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static estaticos %}
+{% block title %}Ocasiones y climas{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static_v 'css/probador/outfits.css' %}"><link rel="stylesheet" href="{% static_v 'css/probador/prendas.css' %}"><link rel="stylesheet" href="{% static_v 'css/probador/etiquetas.css' %}">{% endblock %}
+{% block body %}
+<div class="page">
+  <header class="top">
+    <h1><small>Whoami</small>Ocasiones y climas</h1>
+  </header>
+  {% for m in messages %}<div class="aviso{% if m.tags == 'error' %} error{% endif %}" role="status">{{ m }}</div>{% endfor %}
+  <p class="hint">Son las opciones que eliges al guardar un outfit y que usas para filtrar en «Mis outfits».</p>
+  <div class="columnas">
+    {% for s in secciones %}
+    <section class="bloque">
+      <h2 class="cat">{{ s.titulo }}<small>{{ s.items|length }}</small></h2>
+      <form class="nueva" method="post" action="{% url 'probador:crear_etiqueta' s.tipo %}">
+        {% csrf_token %}
+        <input type="text" name="nombre" maxlength="60" required placeholder="{% if s.tipo == 'clima' %}Nuevo clima{% else %}Nueva ocasión{% endif %}" aria-label="Agregar {{ s.singular }}">
+        <button type="submit">Agregar</button>
+      </form>
+      <ul class="lista">
+        {% for e in s.items %}
+        <li>
+          <div class="ver">
+            <span class="nombre">{{ e.nombre }}</span>
+            <span class="usos">{{ e.usos }} outfit{{ e.usos|pluralize }}</span>
+            <button type="button" class="sec chico btn-renombrar">Renombrar</button>
+            <form method="post" action="{% url 'probador:eliminar_etiqueta' s.tipo e.pk %}" class="form-eliminar" data-usos="{{ e.usos }}" data-nombre="{{ e.nombre }}">
+              {% csrf_token %}
+              <button type="submit" class="sec peligro">Eliminar</button>
+            </form>
+          </div>
+          <form class="renombrar" method="post" action="{% url 'probador:editar_etiqueta' s.tipo e.pk %}" hidden>
+            {% csrf_token %}
+            <input type="text" name="nombre" maxlength="60" required value="{{ e.nombre }}" aria-label="Nuevo nombre de {{ e.nombre }}">
+            <button type="submit" class="chico">Guardar</button>
+            <button type="button" class="sec chico btn-cancelar">Cancelar</button>
+          </form>
+        </li>
+        {% empty %}
+        <li class="sin">Todavía no hay {{ s.titulo|lower }}.</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+</div>
+<dialog id="dlgEliminar" aria-labelledby="dlgElimTitulo">
+  <h3 id="dlgElimTitulo">¿Eliminar?</h3>
+  <p class="hint" id="dlgElimTexto">No se puede deshacer.</p>
+  <div class="dlg-acciones">
+    <button type="button" id="btnElimCancelar" class="sec">Cancelar</button>
+    <button type="button" id="btnElimConfirmar" class="danger">Eliminar</button>
+  </div>
+</dialog>
+{% endblock %}
+{% block js %}
+<script src="{% static_v 'js/probador/eliminar.js' %}"></script>
+<script src="{% static_v 'js/probador/notificacion.js' %}"></script>
+<script src="{% static_v 'js/probador/etiquetas.js' %}"></script>
+{% endblock %}

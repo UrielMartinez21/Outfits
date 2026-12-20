@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Outfit, Prenda
+from .models import Clima, Ocasion, Outfit, Prenda
 
 
 @admin.register(Prenda)
@@ -15,3 +15,9 @@ class OutfitAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'ocasion', 'clima', 'creado')
     list_filter = ('ocasion', 'clima')
     filter_horizontal = ('prendas',)
+
+
+@admin.register(Ocasion, Clima)
+class EtiquetaAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'slug')
+    search_fields = ('nombre',)

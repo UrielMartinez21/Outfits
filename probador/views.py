@@ -1,12 +1,18 @@
 from django.contrib import messages
-from django.http import JsonResponse
+from django.db.models import Count
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .forms import OutfitForm, PrendaForm, PrendaImagenForm, slug_de
+from .forms import EtiquetaForm, OutfitForm, PrendaForm, PrendaImagenForm, slug_de
 from .models import CATEGORIAS_UNICAS, Categoria, Clima, Ocasion, Outfit, Prenda
+
+
+def opciones(modelo):
+    """Lista [(slug, nombre)] para los selectores de ocasión y clima."""
+    return list(modelo.objects.values_list('slug', 'nombre'))
 
 
 def index(request):
@@ -23,8 +29,8 @@ def index(request):
     }
     return render(request, 'probador/index.html', {
         'catalogo': catalogo,
-        'ocasiones': Ocasion.choices,
-        'climas': Clima.choices,
+        'ocasiones': opciones(Ocasion),
+        'climas': opciones(Clima),
     })
 
 
@@ -72,19 +78,21 @@ def guardar_outfit(request):
 def outfits(request):
     ocasion = request.GET.get('ocasion', '')
     clima = request.GET.get('clima', '')
-    if ocasion not in Ocasion.values:
+    ocasiones, climas = opciones(Ocasion), opciones(Clima)
+    # Un valor desconocido se ignora en lugar de vaciar la galería.
+    if ocasion not in dict(ocasiones):
         ocasion = ''
-    if clima not in Clima.values:
+    if clima not in dict(climas):
         clima = ''
-    lista = Outfit.objects.prefetch_related('prendas')
+    lista = Outfit.objects.select_related('ocasion', 'clima').prefetch_related('prendas')
     if ocasion:
-        lista = lista.filter(ocasion=ocasion)
+        lista = lista.filter(ocasion__slug=ocasion)
     if clima:
-        lista = lista.filter(clima=clima)
+        lista = lista.filter(clima__slug=clima)
     return render(request, 'probador/outfits.html', {
         'outfits': lista,
-        'ocasiones': Ocasion.choices,
-        'climas': Clima.choices,
+        'ocasiones': ocasiones,
+        'climas': climas,
         'ocasion': ocasion,
         'clima': clima,
     })
@@ -141,3 +149,61 @@ def eliminar_prenda(request, slug):
     prenda.imagen.delete(save=False)  # borra también el archivo de media/
     prenda.delete()
     return redirect('probador:prendas')
+
+# ---------- Ocasiones y climas ----------
+TIPOS = {
+    'ocasion': (Ocasion, 'la ocasión'),
+    'clima': (Clima, 'el clima'),
+}
+
+
+def _tipo(tipo):
+    if tipo not in TIPOS:
+        raise Http404
+    return TIPOS[tipo]
+
+
+def etiquetas(request):
+    secciones = [
+        {'tipo': tipo, 'titulo': modelo._meta.verbose_name_plural.capitalize(), 'singular': singular,
+         'items': modelo.objects.annotate(usos=Count('outfits'))}
+        for tipo, (modelo, singular) in TIPOS.items()
+    ]
+    return render(request, 'probador/etiquetas.html', {'secciones': secciones})
+
+
+@require_POST
+def crear_etiqueta(request, tipo):
+    modelo, singular = _tipo(tipo)
+    form = EtiquetaForm(request.POST, modelo=modelo)
+    if form.is_valid():
+        modelo.objects.create(nombre=form.cleaned_data['nombre'], slug=form.slug)
+        messages.success(request, f'Se agregó {singular} «{form.cleaned_data["nombre"]}».')
+    else:
+        messages.error(request, ' '.join(form.errors['nombre']))
+    return redirect('probador:etiquetas')
+
+
+@require_POST
+def editar_etiqueta(request, tipo, pk):
+    modelo, _ = _tipo(tipo)
+    item = get_object_or_404(modelo, pk=pk)
+    form = EtiquetaForm(request.POST, modelo=modelo, instancia=item)
+    if form.is_valid():
+        anterior = item.nombre
+        item.nombre = form.cleaned_data['nombre']
+        item.save(update_fields=['nombre'])
+        messages.success(request, f'«{anterior}» ahora se llama «{item.nombre}».')
+    else:
+        messages.error(request, ' '.join(form.errors['nombre']))
+    return redirect('probador:etiquetas')
+
+
+@require_POST
+def eliminar_etiqueta(request, tipo, pk):
+    modelo, _ = _tipo(tipo)
+    item = get_object_or_404(modelo, pk=pk)
+    nombre = item.nombre
+    item.delete()  # sus outfits quedan sin especificar (SET_NULL)
+    messages.success(request, f'Se eliminó «{nombre}».')
+    return redirect('probador:etiquetas')

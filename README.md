@@ -17,6 +17,7 @@ python manage.py runserver
 - Agregar prenda: http://127.0.0.1:8000/agregar/
 - Mis prendas (editar o eliminar): http://127.0.0.1:8000/prendas/
 - Mis outfits (galería): http://127.0.0.1:8000/outfits/
+- Ocasiones y climas: http://127.0.0.1:8000/ocasiones-y-climas/
 - Administración: http://127.0.0.1:8000/admin/ (crea un usuario con `python manage.py createsuperuser`)
 
 Pruebas: `python manage.py test`
