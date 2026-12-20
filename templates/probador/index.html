@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/probador/probador.css' %}">{% endblock %}
+{% block body %}
+<div id="panel">
+  <div class="brand">
+    <h1><small>Whoami</small>Probador de outfits</h1>
+    <p class="hint">Toca las prendas para agregarlas o quitarlas. Pantal&oacute;n y calzado: solo una. Lo dem&aacute;s se puede combinar.</p>
+    <a class="link-btn" href="{% url 'probador:agregar' %}">+ Agregar prenda nueva</a>
+    <a class="link-btn" href="{% url 'probador:outfits' %}">Mis outfits</a>
+  </div>
+  <div id="cats"></div>
+</div>
+<div id="main">
+  <div class="bar">
+    <div class="title">Tu outfit<small id="total"></small></div>
+    <button id="btnClear" class="sec">Limpiar</button>
+    <button id="btnSave" disabled>Guardar outfit</button>
+  </div>
+  <div id="chips" aria-label="Prendas elegidas"></div>
+  <div id="avisos"></div>
+  <div id="empty" class="empty">
+    <h3>Arma tu outfit</h3>
+    <p>Elige prendas del panel y aqu&iacute; aparecer&aacute; tu look.</p>
+    <div class="steps">
+      <div><b>1</b>Escoge una prenda de cada categor&iacute;a</div>
+      <div><b>2</b>Revisa los avisos de combinaci&oacute;n</div>
+      <div><b>3</b>Guarda el outfit y consúltalo en «Mis outfits»</div>
+    </div>
+  </div>
+  <canvas id="cv" style="display:none"></canvas>
+</div>
+{% csrf_token %}
+<div id="toast" role="status" aria-live="polite"></div>
+{{ catalogo|json_script:"catalogo" }}
+{% endblock %}
+{% block js %}
+<script src="{% static 'js/probador/config.js' %}"></script>
+<script src="{% static 'js/probador/avisos.js' %}"></script>
+<script src="{% static 'js/probador/render.js' %}"></script>
+<script src="{% static 'js/probador/app.js' %}"></script>
+{% endblock %}

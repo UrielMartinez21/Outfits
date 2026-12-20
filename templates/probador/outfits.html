@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Mis outfits{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/probador/outfits.css' %}">{% endblock %}
+{% block body %}
+<div class="page">
+  <header class="top">
+    <h1><small>Whoami</small>Mis outfits</h1>
+    <a class="link-btn" href="{% url 'probador:index' %}">&larr; Volver al probador</a>
+  </header>
+  {% if outfits %}
+  <div class="galeria">
+    {% for o in outfits %}
+    <figure class="card">
+      <a href="{{ o.imagen.url }}" target="_blank" rel="noopener"><img src="{{ o.imagen.url }}" alt="Outfit del {{ o.creado|date:'d/m/Y H:i' }}" loading="lazy"></a>
+      <figcaption>
+        <time datetime="{{ o.creado|date:'c' }}">{{ o.creado|date:"d/m/Y H:i" }}</time>
+        {% if o.prendas.all %}<p>{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+        <a href="{{ o.imagen.url }}" download>Descargar</a>
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="vacio">
+    <h3>Todavía no has guardado outfits</h3>
+    <p>Arma uno en el probador y pulsa «Guardar outfit».</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

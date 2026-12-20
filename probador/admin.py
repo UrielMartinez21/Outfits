@@ -1,0 +1,16 @@
+from django.contrib import admin
+
+from .models import Outfit, Prenda
+
+
+@admin.register(Prenda)
+class PrendaAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'categoria', 'slug', 'creada')
+    list_filter = ('categoria',)
+    search_fields = ('nombre', 'slug')
+    prepopulated_fields = {'slug': ('nombre',)}
+
+@admin.register(Outfit)
+class OutfitAdmin(admin.ModelAdmin):
+    list_display = ('__str__', 'creado')
+    filter_horizontal = ('prendas',)

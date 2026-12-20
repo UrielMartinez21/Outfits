@@ -1,0 +1,8 @@
+venv/
+outfits/
+outfits_todos/
+prendas/
+__pycache__/
+*.pyc
+db.sqlite3
+.env

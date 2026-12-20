@@ -1,0 +1,170 @@
+/* Estado y UI del probador. Depende de: config.js, avisos.js, render.js */
+
+const sel = new Set();
+const imgs = {};
+
+const $ = id => document.getElementById(id);
+const itemsOf = catId => ITEMS.filter(i => i.cat === catId);
+
+function chosen() {
+  const out = [];
+  CATS.forEach(c => itemsOf(c.id).filter(i => sel.has(i.id)).forEach(i => out.push(i)));
+  return out;
+}
+
+// Las imágenes del lienzo se cargan al elegir la prenda (mismo origen, así toDataURL funciona).
+function ensureImage(it) {
+  if (imgs[it.id]) return;
+  const im = new Image();
+  im.onload = draw;
+  im.src = it.img;
+  imgs[it.id] = im;
+}
+
+function buildPanel() {
+  const catsEl = $('cats');
+  CATS.forEach(c => {
+    const items = itemsOf(c.id);
+    const h = document.createElement('h2');
+    h.innerHTML = '<span></span><span class="count" data-cat="' + c.id + '">' + items.length + '</span>';
+    h.firstChild.textContent = c.label;
+    catsEl.appendChild(h);
+
+    const g = document.createElement('div');
+    g.className = 'grid';
+    catsEl.appendChild(g);
+
+    items.forEach(it => {
+      const d = document.createElement('div');
+      d.className = 'item';
+      d.dataset.id = it.id;
+      d.innerHTML = '<img src="' + it.img + '" alt="" loading="lazy" decoding="async"><span></span>';
+      d.querySelector('span').textContent = it.name;
+      d.tabIndex = 0;
+      d.setAttribute('role', 'button');
+      d.title = it.name;
+      d.onclick = () => toggle(it, c);
+      d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(it, c); } };
+      g.appendChild(d);
+    });
+  });
+}
+
+function toggle(it, c) {
+  if (sel.has(it.id)) sel.delete(it.id);
+  else {
+    if (c.single) itemsOf(c.id).forEach(i => sel.delete(i.id));
+    sel.add(it.id);
+    ensureImage(it);
+  }
+  refresh();
+}
+
+function updateCounters() {
+  CATS.forEach(c => {
+    const tot = itemsOf(c.id).length;
+    const n = itemsOf(c.id).filter(i => sel.has(i.id)).length;
+    const el = document.querySelector('.count[data-cat="' + c.id + '"]');
+    el.textContent = n ? n + ' / ' + tot : tot;
+    el.classList.toggle('on', n > 0);
+  });
+  $('total').textContent = sel.size ? sel.size + (sel.size === 1 ? ' prenda' : ' prendas') : '';
+}
+
+function renderChips() {
+  const el = $('chips');
+  el.innerHTML = '';
+  chosen().forEach(it => {
+    const c = document.createElement('div');
+    c.className = 'chip';
+    c.tabIndex = 0;
+    c.setAttribute('role', 'button');
+    c.title = 'Quitar ' + it.name;
+    const img = document.createElement('img');
+    img.src = it.img;
+    img.alt = '';
+    const t = document.createElement('span');
+    t.textContent = it.name;
+    const x = document.createElement('i');
+    x.textContent = '\u00d7';
+    c.append(img, t, x);
+    const quitar = () => { sel.delete(it.id); refresh(); };
+    c.onclick = quitar;
+    c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); quitar(); } };
+    el.appendChild(c);
+  });
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function refresh() {
+  document.querySelectorAll('.item').forEach(e => e.classList.toggle('sel', sel.has(e.dataset.id)));
+  updateCounters();
+  renderChips();
+  draw();
+  renderAvisos();
+}
+
+function draw() {
+  const list = chosen(), cv = $('cv');
+  $('empty').style.display = list.length ? 'none' : 'flex';
+  cv.style.display = list.length ? 'block' : 'none';
+  $('btnSave').disabled = !list.length;
+  if (list.length) drawOutfit(cv, list, imgs);
+}
+
+function renderAvisos() {
+  const el = $('avisos');
+  el.innerHTML = '';
+  if (!sel.size) return;
+  const w = calcularAvisos(sel, chosen());
+  if (!w.length) {
+    el.innerHTML = '<div class="ok"><span>Sin avisos de combinaci\u00f3n.</span></div>';
+    return;
+  }
+  w.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'warn';
+    const s = document.createElement('span');
+    s.textContent = t;
+    d.appendChild(s);
+    el.appendChild(d);
+  });
+}
+
+function csrfToken() { return document.querySelector('[name=csrfmiddlewaretoken]').value; }
+function canvasBlob(cv) {
+  return new Promise(resolve => cv.toBlob(resolve, 'image/jpeg', 0.92));
+}
+async function saveImage() {
+  const btn = $('btnSave');
+  btn.disabled = true;
+  try {
+    const blob = await canvasBlob($('cv'));
+    if (!blob) throw new Error('No se pudo generar la imagen.');
+    const fd = new FormData();
+    fd.append('imagen', blob, 'outfit.jpg');
+    chosen().forEach(it => fd.append('prendas', it.id));
+    const r = await fetch(GUARDAR_URL, { method: 'POST', body: fd, headers: { 'X-CSRFToken': csrfToken() } });
+    let data = {};
+    try { data = await r.json(); } catch (e) {}
+    if (!r.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar el outfit.');
+    toast('Outfit guardado en Mis outfits');
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = !chosen().length;
+  }
+}
+$('btnClear').onclick = () => { sel.clear(); refresh(); toast('Outfit limpio'); };
+$('btnSave').onclick = saveImage;
+
+buildPanel();
+refresh();

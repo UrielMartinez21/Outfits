@@ -1,0 +1,67 @@
+/* Página del probador. Variables y botones: ver ../main.css */
+body{display:flex;height:100vh}
+
+/* ---------- Panel de prendas ---------- */
+#panel{width:460px;min-width:460px;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);padding:0 18px 28px}
+.brand{position:sticky;top:0;z-index:5;background:linear-gradient(var(--surface) 88%,rgba(255,253,249,0));padding:22px 0 16px}
+h1{font-family:var(--serif);font-weight:700;font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+h1 small{display:block;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.hint{font-size:12.5px;line-height:1.5;color:var(--muted);margin:0 0 12px}
+h2{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;margin:24px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.14em}
+h2 .count{font-size:11px;letter-spacing:.02em;font-weight:600;color:var(--muted);background:var(--bg);border-radius:99px;padding:2px 9px;transition:.2s}
+h2 .count.on{background:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.item{position:relative;border-radius:10px;cursor:pointer;background:#fff;border:1px solid var(--line);overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.item:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:#d3cabb}
+.item:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.item img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#efeae0}
+.item span{display:block;font-size:10.5px;padding:5px 6px 6px;line-height:1.2;color:#4a453e;min-height:32px}
+.item.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+.item.sel span{background:var(--accent-soft);color:var(--accent-d);font-weight:600}
+.item.sel::after{content:"\2713";position:absolute;top:5px;right:5px;background:var(--accent);color:#fff;border-radius:50%;width:20px;height:20px;font-size:12px;font-weight:700;text-align:center;line-height:20px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.nocat{grid-column:1/-1;font-size:12.5px;color:var(--muted);padding:10px 2px}
+
+/* ---------- Zona principal ---------- */
+#main{flex:1;min-width:0;padding:22px 28px 40px;overflow-y:auto}
+.bar{position:sticky;top:-22px;z-index:4;display:flex;align-items:center;gap:10px;margin:-22px -28px 16px;padding:16px 28px;background:rgba(244,241,234,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar .title{font-family:var(--serif);font-size:19px;font-weight:700;margin-right:auto}
+.bar .title small{font-family:var(--sans);font-weight:500;font-size:13px;color:var(--muted);margin-left:8px}
+
+/* Chips de prendas elegidas */
+#chips{display:flex;flex-wrap:wrap;gap:8px;max-width:1400px;margin:0 0 14px}
+#chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;background:var(--surface);border:1px solid var(--line);border-radius:99px;font:600 12.5px var(--sans);color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(40,30,20,.05);transition:border-color .15s,box-shadow .15s}
+.chip:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.chip img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.chip i{font-style:normal;width:18px;height:18px;line-height:18px;border-radius:50%;background:var(--bg);color:var(--muted);text-align:center;font-size:12px}
+.chip:hover i{background:var(--accent);color:#fff}
+
+canvas{width:100%;max-width:1400px;border-radius:14px;box-shadow:var(--shadow);background:var(--bg);display:block}
+#avisos{margin:0 0 16px;max-width:1400px;display:grid;gap:8px}
+#avisos:empty{display:none}
+.warn,.ok{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:10px;font-size:13.5px;line-height:1.4;box-shadow:0 1px 2px rgba(40,30,20,.05)}
+.warn{background:var(--warn-bg);border-left:4px solid var(--warn)}
+.warn::before{content:"!";flex:none;width:20px;height:20px;border-radius:50%;background:var(--warn);color:#fff;font-weight:700;font-size:12px;text-align:center;line-height:20px}
+.ok{background:var(--ok-bg);border-left:4px solid var(--ok)}
+.ok::before{content:"\2713";flex:none;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;font-weight:700;font-size:12px;text-align:center;line-height:20px}
+
+/* Estado vacío con guía de uso */
+.empty{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:1400px;color:var(--muted);padding:56px 24px;text-align:center;border:2px dashed #d6ccba;border-radius:16px;background:rgba(255,253,249,.5);font-size:15px}
+.empty::before{content:"\1F454";font-size:44px;opacity:.75}
+.empty h3{margin:4px 0 0;font:700 22px var(--serif);color:var(--ink)}
+.empty p{margin:0}
+.steps{display:flex;gap:14px;margin-top:22px;flex-wrap:wrap;justify-content:center}
+.steps div{width:200px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.4;color:#4a453e;box-shadow:0 1px 2px rgba(40,30,20,.05)}
+.steps b{display:flex;width:26px;height:26px;margin:0 auto 8px;align-items:center;justify-content:center;border-radius:50%;background:var(--accent);color:#fff;font-size:13px}
+
+/* Aviso emergente */
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:11px 20px;border-radius:99px;font-size:13.5px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:.25s;z-index:20}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:860px){
+  body{flex-direction:column;height:auto}
+  #panel{width:100%;min-width:0;max-height:55vh;border-right:0;border-bottom:1px solid var(--line)}
+  #main{overflow:visible;padding:16px}
+  .bar{margin:-16px -16px 14px;padding:12px 16px;top:0}
+  .empty{padding:36px 16px}
+}

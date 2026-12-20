@@ -1,0 +1,59 @@
+import os
+
+from django.db import models
+from django.utils import timezone
+
+
+class Categoria(models.TextChoices):
+    CAPA = 'capa', 'Capas / chaquetas'
+    SUETER = 'sueter', 'Suéteres'
+    SUDADERA = 'sudadera', 'Sudaderas y hoodies'
+    CAMISA = 'camisa', 'Camisas'
+    PLAYERA = 'playera', 'Playeras'
+    PANTALON = 'pantalon', 'Pantalones'
+    CALZADO = 'calzado', 'Calzado'
+
+
+# Carpeta dentro de media/prendas/ para cada categoría.
+CARPETAS = {
+    Categoria.CAPA: 'chaquetas',
+    Categoria.SUETER: 'sueteres',
+    Categoria.SUDADERA: 'sudaderas',
+    Categoria.CAMISA: 'camisas',
+    Categoria.PLAYERA: 'playeras',
+    Categoria.PANTALON: 'pantalones',
+    Categoria.CALZADO: 'calzado',
+}
+
+# Categorías donde solo se puede elegir una prenda a la vez.
+CATEGORIAS_UNICAS = {Categoria.PANTALON, Categoria.CALZADO}
+
+
+def ruta_imagen(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()
+    return f'prendas/{CARPETAS[instance.categoria]}/{instance.slug}{ext}'
+
+
+class Prenda(models.Model):
+    slug = models.SlugField('identificador', max_length=100, unique=True)
+    nombre = models.CharField(max_length=120)
+    categoria = models.CharField(max_length=20, choices=Categoria.choices)
+    imagen = models.ImageField(upload_to=ruta_imagen)
+    creada = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+class Outfit(models.Model):
+    imagen = models.ImageField(upload_to='outfits/%Y/%m/')
+    prendas = models.ManyToManyField(Prenda, related_name='outfits', blank=True)
+    creado = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ['-creado']
+
+    def __str__(self):
+        return f'Outfit {self.pk} ({self.creado:%Y-%m-%d %H:%M})'

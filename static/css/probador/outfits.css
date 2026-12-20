@@ -1,0 +1,14 @@
+/* Galería de outfits guardados. Variables y botones: ver ../main.css */
+.page{max-width:1500px;margin:0 auto;padding:22px 28px 48px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-family:var(--serif);font-weight:700;font-size:26px;letter-spacing:-.01em;margin:0}
+h1 small{display:block;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.card{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.card img{display:block;width:100%;height:auto;background:var(--bg)}
+.card figcaption{padding:10px 14px 14px;font-size:13px;color:var(--muted);display:grid;gap:6px}
+.card time{font-weight:600;color:var(--ink)}
+.card p{margin:0;line-height:1.4}
+.vacio{text-align:center;color:var(--muted);padding:56px 24px;border:2px dashed #d6ccba;border-radius:16px;background:rgba(255,253,249,.5)}
+.vacio h3{margin:0 0 6px;font:700 22px var(--serif);color:var(--ink)}
+.vacio p{margin:0}
