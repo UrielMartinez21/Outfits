@@ -28,3 +28,24 @@ input[type=range]{width:100%}
 
 .link-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;border:1px solid var(--line-d);color:var(--ink);font:600 13px var(--sans);text-decoration:none;background:transparent;transition:background .15s,box-shadow .15s}
 .link-btn:hover{background:#fff;box-shadow:var(--shadow)}
+
+/* ---------- Estructura común: menú arriba y contenido en el resto de la pantalla ---------- */
+body{display:flex;flex-direction:column;height:100vh}
+#app{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+.menubar{position:relative;z-index:30;display:flex;align-items:center;gap:12px;height:52px;flex:none;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.menubar #btnMenu{padding:8px 12px;background:transparent;color:var(--ink);border-color:var(--line-d);font-size:16px;line-height:1}
+.menubar #btnMenu:hover:not(:disabled){background:var(--bg);transform:none;box-shadow:none}
+.menubar-marca{font:700 17px var(--serif);color:var(--ink);text-decoration:none}
+.menubar-actual{color:var(--muted);font-size:13px}
+.menubar-actual:not(:empty)::before{content:"/";margin-right:10px;color:var(--line-d)}
+.menu{display:none;position:absolute;left:12px;top:56px;width:240px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:8px}
+.menu.abierto{display:block}
+.menu a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+.menu a:hover{background:var(--bg)}
+.menu a.on{background:var(--accent-soft);color:var(--accent-d)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+@media (max-width:860px){
+  body{height:auto;min-height:100vh}
+  #app{overflow:visible}
+  .menubar{position:sticky;top:0}
+}

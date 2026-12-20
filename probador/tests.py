@@ -225,3 +225,22 @@ class ProbadorTests(TestCase):
         self.subir()
         r = self.client.get(reverse('probador:editar_prenda', args=['camisa_blanca_lisa']))
         self.assertContains(r, reverse('probador:prendas'))
+
+    def test_menu_en_todas_las_pantallas_con_la_activa_marcada(self):
+        self.subir()
+        casos = [
+            (reverse('probador:index'), 'index'),
+            (reverse('probador:prendas'), 'prendas'),
+            (reverse('probador:editar_prenda', args=['camisa_blanca_lisa']), 'prendas'),
+            (reverse('probador:outfits'), 'outfits'),
+            (reverse('probador:agregar'), 'agregar'),
+        ]
+        for url, activa in casos:
+            with self.subTest(url=url):
+                r = self.client.get(url)
+                self.assertContains(r, 'id="menuNav"')
+                for destino in ('index', 'prendas', 'outfits', 'agregar'):
+                    self.assertContains(r, f'href="{reverse("probador:" + destino)}"')
+                # Solo una entrada del menú queda marcada como página actual.
+                self.assertContains(r, 'aria-current="page"', count=1)
+                self.assertContains(r, f'href="{reverse("probador:" + activa)}" class="on"')

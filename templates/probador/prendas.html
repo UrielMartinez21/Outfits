@@ -6,10 +6,6 @@
 <div class="page">
   <header class="top">
     <h1><small>Whoami</small>Mis prendas</h1>
-    <div class="acciones">
-      <a class="link-btn" href="{% url 'probador:agregar' %}">+ Agregar prenda nueva</a>
-      <a class="link-btn" href="{% url 'probador:index' %}">&larr; Volver al probador</a>
-    </div>
   </header>
   {% for m in messages %}<div class="aviso" role="status">{{ m }}</div>{% endfor %}
   {% for etiqueta, lista in grupos %}

@@ -1,0 +1,14 @@
+{% with actual=request.resolver_match.url_name %}
+<header class="menubar">
+  <button type="button" id="btnMenu" aria-label="Abrir menú" aria-haspopup="true" aria-expanded="false" aria-controls="menuNav">&#9776;</button>
+  <a class="menubar-marca" href="{% url 'probador:index' %}">Outfits</a>
+  <span class="menubar-actual">{% if actual == 'index' %}Probador{% elif actual == 'prendas' or actual == 'editar_prenda' %}Mis prendas{% elif actual == 'outfits' %}Mis outfits{% elif actual == 'agregar' %}Agregar prenda{% endif %}</span>
+  <nav id="menuNav" class="menu" aria-label="Principal">
+    <a href="{% url 'probador:index' %}"{% if actual == 'index' %} class="on" aria-current="page"{% endif %}>&#128084; Probador</a>
+    <a href="{% url 'probador:prendas' %}"{% if actual == 'prendas' or actual == 'editar_prenda' %} class="on" aria-current="page"{% endif %}>&#129509; Mis prendas</a>
+    <a href="{% url 'probador:outfits' %}"{% if actual == 'outfits' %} class="on" aria-current="page"{% endif %}>&#128248; Mis outfits</a>
+    <hr>
+    <a href="{% url 'probador:agregar' %}"{% if actual == 'agregar' %} class="on" aria-current="page"{% endif %}>&#65291; Agregar prenda</a>
+  </nav>
+</header>
+{% endwith %}

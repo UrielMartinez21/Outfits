@@ -12,7 +12,6 @@
   <span class="sp"></span>
   {% if not prenda %}<button id="btnUp">Subir imagen</button>{% endif %}
   <input type="file" id="file" accept="image/*" hidden>
-  {% if prenda %}<a class="link-btn" href="{% url 'probador:prendas' %}">&larr; Mis prendas</a>{% else %}<a class="link-btn" href="{% url 'probador:index' %}">&larr; Volver al probador</a>{% endif %}
 </header>
 
 <div id="body">

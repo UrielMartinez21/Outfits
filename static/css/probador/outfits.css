@@ -1,5 +1,5 @@
 /* Galería de outfits guardados. Variables y botones: ver ../main.css */
-.page{max-width:1500px;margin:0 auto;padding:22px 28px 48px}
+.page{width:100%;max-width:1500px;margin:0 auto;padding:22px 28px 48px}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
 h1{font-family:var(--serif);font-weight:700;font-size:26px;letter-spacing:-.01em;margin:0}
 h1 small{display:block;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}

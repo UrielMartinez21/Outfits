@@ -9,7 +9,11 @@
 {% block css %}{% endblock %}
 </head>
 <body>
+{% include "_menu.html" %}
+<div id="app">
 {% block body %}{% endblock %}
+</div>
+<script src="{% static 'js/probador/menu.js' %}"></script>
 {% block js %}{% endblock %}
 </body>
 </html>
