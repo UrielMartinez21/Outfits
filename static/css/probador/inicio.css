@@ -1,0 +1,12 @@
+/* Pantalla de inicio: una tarjeta por sección. Variables: ver ../main.css */
+.inicio{width:100%;max-width:1200px;margin:0 auto;padding:36px 28px 48px}
+.inicio h1{font:700 30px var(--serif);letter-spacing:-.01em;margin:0 0 24px}
+.inicio h1 small{display:block;font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.tarjeta{display:flex;flex-direction:column;gap:6px;padding:22px 20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);color:var(--ink);text-decoration:none;transition:transform .15s,border-color .15s,box-shadow .15s}
+.tarjeta:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 10px 26px rgba(40,30,20,.12)}
+.tarjeta:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.tarjeta .icono{font-size:32px;line-height:1}
+.tarjeta h2{font:700 19px var(--serif);margin:10px 0 0}
+.tarjeta p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.tarjeta .dato{margin-top:auto;padding-top:10px;font-size:12px;font-weight:700;color:var(--accent-d)}

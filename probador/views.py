@@ -15,6 +15,22 @@ def opciones(modelo):
     return list(modelo.objects.values_list('slug', 'nombre'))
 
 
+def inicio(request):
+    tarjetas = [
+        {'url': 'probador:index', 'icono': '👔', 'titulo': 'Probador',
+         'texto': 'Arma un outfit con tus prendas y guárdalo.', 'dato': None},
+        {'url': 'probador:prendas', 'icono': '🧥', 'titulo': 'Mis prendas',
+         'texto': 'Edita o elimina tus prendas.', 'dato': Prenda.objects.count(), 'unidad': 'prenda'},
+        {'url': 'probador:outfits', 'icono': '📸', 'titulo': 'Mis outfits',
+         'texto': 'Revisa y filtra los outfits guardados.', 'dato': Outfit.objects.count(), 'unidad': 'outfit'},
+        {'url': 'probador:etiquetas', 'icono': '🏷️', 'titulo': 'Ocasiones y climas',
+         'texto': 'Crea, renombra o elimina las opciones para clasificar outfits.', 'dato': None},
+        {'url': 'probador:agregar', 'icono': '＋', 'titulo': 'Agregar prenda',
+         'texto': 'Sube la foto de una prenda nueva.', 'dato': None},
+    ]
+    return render(request, 'probador/inicio.html', {'tarjetas': tarjetas})
+
+
 def index(request):
     catalogo = {
         'cats': [

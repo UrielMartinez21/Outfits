@@ -13,7 +13,8 @@ python manage.py loaddata prendas_iniciales   # carga las 33 prendas existentes
 python manage.py runserver
 ```
 
-- Probador: http://127.0.0.1:8000/
+- Inicio (tarjetas con cada sección): http://127.0.0.1:8000/
+- Probador: http://127.0.0.1:8000/probador/
 - Agregar prenda: http://127.0.0.1:8000/agregar/
 - Mis prendas (editar o eliminar): http://127.0.0.1:8000/prendas/
 - Mis outfits (galería): http://127.0.0.1:8000/outfits/

@@ -5,7 +5,8 @@ from . import views
 app_name = 'probador'
 
 urlpatterns = [
-    path('', views.index, name='index'),
+    path('', views.inicio, name='inicio'),
+    path('probador/', views.index, name='index'),
     path('agregar/', views.agregar, name='agregar'),
     path('prendas/', views.prendas, name='prendas'),
     path('prendas/<slug:slug>/editar/', views.editar_prenda, name='editar_prenda'),

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load static estaticos %}
+{% block title %}Inicio{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static_v 'css/probador/inicio.css' %}">{% endblock %}
+{% block body %}
+<div class="inicio">
+  <h1><small>Whoami</small>¿Qué quieres hacer?</h1>
+  <div class="hub">
+    {% for t in tarjetas %}
+    <a class="tarjeta" href="{% url t.url %}">
+      <span class="icono" aria-hidden="true">{{ t.icono }}</span>
+      <h2>{{ t.titulo }}</h2>
+      <p>{{ t.texto }}</p>
+      {% if t.dato is not None %}<span class="dato">{{ t.dato }} {{ t.unidad }}{{ t.dato|pluralize }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

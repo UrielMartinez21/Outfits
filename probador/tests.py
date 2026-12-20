@@ -229,6 +229,7 @@ class ProbadorTests(TestCase):
     def test_menu_en_todas_las_pantallas_con_la_activa_marcada(self):
         self.subir()
         casos = [
+            (reverse('probador:inicio'), 'inicio'),
             (reverse('probador:index'), 'index'),
             (reverse('probador:prendas'), 'prendas'),
             (reverse('probador:editar_prenda', args=['camisa_blanca_lisa']), 'prendas'),
@@ -239,7 +240,7 @@ class ProbadorTests(TestCase):
             with self.subTest(url=url):
                 r = self.client.get(url)
                 self.assertContains(r, 'id="menuNav"')
-                for destino in ('index', 'prendas', 'outfits', 'agregar', 'etiquetas'):
+                for destino in ('inicio', 'index', 'prendas', 'outfits', 'agregar', 'etiquetas'):
                     self.assertContains(r, f'href="{reverse("probador:" + destino)}"')
                 # Solo una entrada del menú queda marcada como página actual.
                 self.assertContains(r, 'aria-current="page"', count=1)
@@ -320,3 +321,17 @@ class ProbadorTests(TestCase):
         citas = Ocasion.objects.get(slug='citas')
         self.assertEqual(self.client.get(reverse('probador:eliminar_etiqueta', args=['ocasion', citas.pk])).status_code, 405)
         self.assertTrue(Ocasion.objects.filter(pk=citas.pk).exists())
+
+    def test_inicio_muestra_tarjetas_de_cada_seccion(self):
+        self.subir()
+        r = self.client.get('/')
+        self.assertEqual(r.status_code, 200)
+        self.assertTemplateUsed(r, 'probador/inicio.html')
+        for nombre in ('index', 'prendas', 'outfits', 'etiquetas', 'agregar'):
+            self.assertContains(r, f'class="tarjeta" href="{reverse("probador:" + nombre)}"')
+        self.assertContains(r, '1 prenda<')
+        self.assertContains(r, '0 outfits')
+
+    def test_probador_vive_en_su_propia_url(self):
+        self.assertEqual(reverse('probador:index'), '/probador/')
+        self.assertTemplateUsed(self.client.get('/probador/'), 'probador/index.html')
