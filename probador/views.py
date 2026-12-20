@@ -31,7 +31,7 @@ def inicio(request):
     return render(request, 'probador/inicio.html', {'tarjetas': tarjetas})
 
 
-def index(request):
+def _contexto_probador(outfit=None):
     catalogo = {
         'cats': [
             {'id': c.value, 'label': c.label, 'single': c in CATEGORIAS_UNICAS}
@@ -43,11 +43,26 @@ def index(request):
         ],
         'guardar_url': reverse('probador:guardar_outfit'),
     }
-    return render(request, 'probador/index.html', {
+    if outfit:
+        # Modo edición: el probador arranca con las prendas y etiquetas del outfit.
+        catalogo['editar'] = {
+            'id': outfit.pk,
+            'prendas': [p.slug for p in outfit.prendas.all()],
+            'ocasion': outfit.ocasion.slug if outfit.ocasion else '',
+            'clima': outfit.clima.slug if outfit.clima else '',
+            'url': reverse('probador:editar_outfit', args=[outfit.pk]),
+            'volver': reverse('probador:outfits'),
+        }
+    return {
         'catalogo': catalogo,
         'ocasiones': opciones(Ocasion),
         'climas': opciones(Clima),
-    })
+        'outfit': outfit,
+    }
+
+
+def index(request):
+    return render(request, 'probador/index.html', _contexto_probador())
 
 
 @require_http_methods(['GET', 'POST'])
@@ -88,6 +103,27 @@ def guardar_outfit(request):
         return JsonResponse({'ok': False, 'error': errores}, status=400)
     outfit = form.save()
     outfit.prendas.set(Prenda.objects.filter(slug__in=request.POST.getlist('prendas')))
+    if request.POST.get('desde_edicion') == '1':
+        messages.success(request, 'Se guardó como un outfit nuevo; el original no cambió.')
+    return JsonResponse({'ok': True, 'id': outfit.pk, 'url': outfit.imagen.url})
+
+
+@require_http_methods(['GET', 'POST'])
+def editar_outfit(request, pk):
+    outfit = get_object_or_404(Outfit.objects.select_related('ocasion', 'clima'), pk=pk)
+    if request.method == 'GET':
+        return render(request, 'probador/index.html', _contexto_probador(outfit))
+    anterior = outfit.imagen.name
+    form = OutfitForm(request.POST, request.FILES, instance=outfit)
+    if not form.is_valid():
+        errores = ' '.join(e for lista in form.errors.values() for e in lista)
+        return JsonResponse({'ok': False, 'error': errores}, status=400)
+    outfit = form.save()
+    outfit.prendas.set(Prenda.objects.filter(slug__in=request.POST.getlist('prendas')))
+    # La imagen nueva tiene otro nombre; se borra la anterior de media/.
+    if anterior and anterior != outfit.imagen.name:
+        outfit.imagen.storage.delete(anterior)
+    messages.success(request, 'Se guardaron los cambios del outfit.')
     return JsonResponse({'ok': True, 'id': outfit.pk, 'url': outfit.imagen.url})
 
 

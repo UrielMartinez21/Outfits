@@ -143,7 +143,8 @@ function csrfToken() { return document.querySelector('[name=csrfmiddlewaretoken]
 function canvasBlob(cv) {
   return new Promise(resolve => cv.toBlob(resolve, 'image/jpeg', 0.92));
 }
-async function saveImage() {
+// nuevo=true crea otro outfit; en modo edición, nuevo=false reemplaza el original.
+async function saveImage(nuevo = true) {
   const btn = $('btnSave');
   btn.disabled = true;
   try {
@@ -162,10 +163,13 @@ async function saveImage() {
     fd.append('ocasion', $('selOcasion').value);
     fd.append('clima', $('selClima').value);
     chosen().forEach(it => fd.append('prendas', it.id));
-    const r = await fetch(GUARDAR_URL, { method: 'POST', body: fd, headers: { 'X-CSRFToken': csrfToken() } });
+    if (EDIT && nuevo) fd.append('desde_edicion', '1');
+    const url = EDIT && !nuevo ? EDIT.url : GUARDAR_URL;
+    const r = await fetch(url, { method: 'POST', body: fd, headers: { 'X-CSRFToken': csrfToken() } });
     let data = {};
     try { data = await r.json(); } catch (e) {}
     if (!r.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar el outfit.');
+    if (EDIT) { location.href = EDIT.volver; return; } // el aviso se muestra en Mis outfits
     sel.clear();
     $('selOcasion').value = '';
     $('selClima').value = '';
@@ -181,7 +185,17 @@ $('btnClear').onclick = () => { sel.clear(); refresh(); toast('Outfit limpio'); 
 const dlg = $('dlgGuardar');
 $('btnSave').onclick = () => dlg.showModal();
 $('btnCancelar').onclick = () => dlg.close();
-$('frmGuardar').onsubmit = e => { e.preventDefault(); dlg.close(); saveImage(); };
+$('frmGuardar').onsubmit = e => { e.preventDefault(); dlg.close(); saveImage(!EDIT); };
+if (EDIT) $('btnComoNuevo').onclick = () => { dlg.close(); saveImage(true); };
 
 buildPanel();
+// Modo edición: arranca con las prendas, ocasión y clima del outfit.
+if (EDIT) {
+  const ids = new Set(ITEMS.map(i => i.id));
+  const faltan = EDIT.prendas.filter(id => !ids.has(id)).length;
+  EDIT.prendas.filter(id => ids.has(id)).forEach(id => { sel.add(id); ensureImage(ITEMS.find(i => i.id === id)); });
+  $('selOcasion').value = EDIT.ocasion;
+  $('selClima').value = EDIT.clima;
+  if (faltan) toast(faltan === 1 ? 'Una prenda de este outfit ya no existe.' : faltan + ' prendas de este outfit ya no existen.');
+}
 refresh();

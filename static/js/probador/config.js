@@ -6,6 +6,8 @@ const CATALOGO = JSON.parse(document.getElementById('catalogo').textContent);
 const CATS = CATALOGO.cats;
 const ITEMS = CATALOGO.items;
 const GUARDAR_URL = CATALOGO.guardar_url;
+// Datos del outfit cuando se abre desde Mis outfits > Editar; null al crear uno nuevo.
+const EDIT = CATALOGO.editar || null;
 // Medidas del lienzo de la imagen exportada (px). Las prendas se acomodan en una
 // cuadrícula de casillas iguales; el lienzo se ajusta al número de columnas.
 const CANVAS = {

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static estaticos %}
+{% block title %}{% if outfit %}Editar outfit{% else %}Probador{% endif %}{% endblock %}
 {% block css %}<link rel="stylesheet" href="{% static_v 'css/probador/probador.css' %}">{% endblock %}
 {% block body %}
 <div id="panel">
@@ -11,9 +12,10 @@
 </div>
 <div id="main">
   <div class="bar">
-    <div class="title">Tu outfit<small id="total"></small></div>
+    <div class="title">{% if outfit %}Editando outfit<small>del {{ outfit.creado|date:"d/m/Y H:i" }}</small>{% else %}Tu outfit{% endif %}<small id="total"></small></div>
+    {% if outfit %}<a class="link-btn" href="{% url 'probador:outfits' %}">Cancelar edición</a>{% endif %}
     <button id="btnClear" class="sec">Limpiar</button>
-    <button id="btnSave" disabled>Guardar outfit</button>
+    <button id="btnSave" disabled>{% if outfit %}Guardar cambios{% else %}Guardar outfit{% endif %}</button>
   </div>
   <div id="chips" aria-label="Prendas elegidas"></div>
   <div id="avisos"></div>
@@ -31,8 +33,8 @@
 {% csrf_token %}
 <dialog id="dlgGuardar" aria-labelledby="dlgTitulo">
   <form method="dialog" id="frmGuardar">
-    <h3 id="dlgTitulo">Guardar outfit</h3>
-    <p class="hint">Elige para qué ocasión y clima es este outfit. Es opcional.</p>
+    <h3 id="dlgTitulo">{% if outfit %}Guardar cambios{% else %}Guardar outfit{% endif %}</h3>
+    <p class="hint">{% if outfit %}Revisa la ocasión y el clima. Puedes reemplazar el outfit original o guardarlo como uno nuevo.{% else %}Elige para qué ocasión y clima es este outfit. Es opcional.{% endif %}</p>
     <label class="fld">Ocasión
       <select id="selOcasion"><option value="">Sin especificar</option>{% for v, l in ocasiones %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
     </label>
@@ -41,7 +43,8 @@
     </label>
     <div class="dlg-acciones">
       <button type="button" id="btnCancelar" class="sec">Cancelar</button>
-      <button type="submit" id="btnConfirmar">Guardar</button>
+      {% if outfit %}<button type="button" id="btnComoNuevo" class="sec">Guardar como nuevo</button>{% endif %}
+      <button type="submit" id="btnConfirmar">{% if outfit %}Reemplazar{% else %}Guardar{% endif %}</button>
     </div>
   </form>
 </dialog>

@@ -14,5 +14,3 @@
 .lista .renombrar input{flex:1;padding:7px 10px}
 .lista .sin{color:var(--muted);font-size:13px;background:transparent;border-style:dashed;box-shadow:none}
 button.chico{padding:6px 14px;font-size:12.5px}
-.aviso.error{background:#fbeae7;border-left-color:#a32a1d}
-.aviso.error::before{content:"!";background:#a32a1d}

@@ -335,3 +335,70 @@ class ProbadorTests(TestCase):
     def test_probador_vive_en_su_propia_url(self):
         self.assertEqual(reverse('probador:index'), '/probador/')
         self.assertTemplateUsed(self.client.get('/probador/'), 'probador/index.html')
+
+    # ---------- Editar outfits ----------
+    def _outfit_con_prenda(self):
+        self.subir()
+        self.guardar(prendas=['camisa_blanca_lisa'], ocasion='citas', clima='frio')
+        return Outfit.objects.get()
+
+    def test_galeria_tiene_boton_editar(self):
+        o = self._outfit_con_prenda()
+        self.assertContains(self.client.get(reverse('probador:outfits')), reverse('probador:editar_outfit', args=[o.pk]))
+
+    def test_pagina_editar_outfit_precarga_prendas_y_etiquetas(self):
+        o = self._outfit_con_prenda()
+        r = self.client.get(reverse('probador:editar_outfit', args=[o.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Guardar como nuevo')
+        editar = r.context['catalogo']['editar']
+        self.assertEqual(editar['prendas'], ['camisa_blanca_lisa'])
+        self.assertEqual((editar['ocasion'], editar['clima']), ('citas', 'frio'))
+        self.assertEqual(editar['url'], reverse('probador:editar_outfit', args=[o.pk]))
+        self.assertEqual(self.client.get(reverse('probador:editar_outfit', args=[9999])).status_code, 404)
+
+    def test_probador_normal_no_esta_en_modo_edicion(self):
+        r = self.client.get(reverse('probador:index'))
+        self.assertNotIn('editar', r.context['catalogo'])
+        self.assertNotContains(r, 'Guardar como nuevo')
+
+    def test_editar_outfit_reemplaza_imagen_etiquetas_y_prendas(self):
+        o = self._outfit_con_prenda()
+        self.subir(nombre='Playera negra', categoria='playera')
+        storage, anterior = o.imagen.storage, o.imagen.name
+        r = self.client.post(reverse('probador:editar_outfit', args=[o.pk]), {
+            'imagen': imagen('outfit.jpg', (0, 0, 200)), 'ocasion': 'trabajo', 'clima': '', 'prendas': ['playera_negra'],
+        })
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Outfit.objects.count(), 1)
+        o.refresh_from_db()
+        self.assertEqual(o.ocasion.slug, 'trabajo')
+        self.assertIsNone(o.clima)
+        self.assertEqual([p.slug for p in o.prendas.all()], ['playera_negra'])
+        self.assertNotEqual(o.imagen.name, anterior)
+        self.assertTrue(storage.exists(o.imagen.name))
+        self.assertFalse(storage.exists(anterior))
+        self.assertContains(self.client.get(reverse('probador:outfits')), 'Se guardaron los cambios del outfit.')
+
+    def test_editar_outfit_invalido_no_cambia_nada(self):
+        o = self._outfit_con_prenda()
+        anterior = o.imagen.name
+        falso = SimpleUploadedFile('x.jpg', b'no soy una imagen', content_type='image/jpeg')
+        r = self.client.post(reverse('probador:editar_outfit', args=[o.pk]), {'imagen': falso, 'ocasion': 'trabajo'})
+        self.assertEqual(r.status_code, 400)
+        o.refresh_from_db()
+        self.assertEqual((o.imagen.name, o.ocasion.slug), (anterior, 'citas'))
+        self.assertTrue(o.imagen.storage.exists(anterior))
+
+    def test_guardar_como_nuevo_desde_edicion_conserva_el_original(self):
+        o = self._outfit_con_prenda()
+        self.guardar(prendas=['camisa_blanca_lisa'], ocasion='amigos', desde_edicion='1')
+        self.assertEqual(Outfit.objects.count(), 2)
+        o.refresh_from_db()
+        self.assertEqual(o.ocasion.slug, 'citas')
+        self.assertContains(self.client.get(reverse('probador:outfits')), 'el original no cambió')
+
+    def test_menu_marca_mis_outfits_al_editar(self):
+        o = self._outfit_con_prenda()
+        r = self.client.get(reverse('probador:editar_outfit', args=[o.pk]))
+        self.assertContains(r, f'href="{reverse("probador:outfits")}" class="on"')

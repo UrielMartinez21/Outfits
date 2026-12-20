@@ -7,6 +7,7 @@
   <header class="top">
     <h1><small>Whoami</small>Mis outfits</h1>
   </header>
+  {% for m in messages %}<div class="aviso{% if m.tags == 'error' %} error{% endif %}" role="status">{{ m }}</div>{% endfor %}
   <form class="filtros" method="get" action="{% url 'probador:outfits' %}">
     <label>Ocasión
       <select name="ocasion" onchange="this.form.submit()">
@@ -33,7 +34,7 @@
         {% if o.ocasion or o.clima %}<div class="etiquetas">{% if o.ocasion %}<span>{{ o.ocasion.nombre }}</span>{% endif %}{% if o.clima %}<span>{{ o.clima.nombre }}</span>{% endif %}</div>{% endif %}
         {% if o.prendas.all %}<p class="prendas-lista" title="{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}">{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
         <div class="acciones">
-          <a href="{{ o.imagen.url }}" download>Descargar</a>
+          <span class="btns"><a class="link-btn chico" href="{% url 'probador:editar_outfit' o.pk %}">Editar</a><a href="{{ o.imagen.url }}" download>Descargar</a></span>
           <form method="post" action="{% url 'probador:eliminar_outfit' o.pk %}" class="form-eliminar">
             {% csrf_token %}
             <input type="hidden" name="ocasion" value="{{ ocasion }}">
@@ -74,4 +75,5 @@
 {% block js %}
 <script src="{% static_v 'js/probador/eliminar.js' %}"></script>
 <script src="{% static_v 'js/probador/visor.js' %}"></script>
+<script src="{% static_v 'js/probador/notificacion.js' %}"></script>
 {% endblock %}
