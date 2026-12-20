@@ -6,20 +6,20 @@ const CATALOGO = JSON.parse(document.getElementById('catalogo').textContent);
 const CATS = CATALOGO.cats;
 const ITEMS = CATALOGO.items;
 const GUARDAR_URL = CATALOGO.guardar_url;
-// Filas del outfit, de arriba hacia abajo. h es el alto de la fila en el lienzo (px).
-const FILAS = [
-  { cats: ['capa', 'sueter', 'sudadera'], h: 560 }, // prendas exteriores
-  { cats: ['camisa', 'playera'],          h: 500 }, // prendas de abajo del torso
-  { cats: ['pantalon'],                   h: 620 },
-  { cats: ['calzado'],                    h: 340 }
-];
-
-// Medidas del lienzo de la imagen exportada (px).
+// Medidas del lienzo de la imagen exportada (px). Las prendas se acomodan en una
+// cuadrícula de casillas iguales; el lienzo se ajusta al número de columnas.
 const CANVAS = {
-  width: 1600,
-  header: 110,
-  label: 70,
-  maxTileWidth: 560
+  tileWidth: 340,   // ancho de cada casilla
+  tileHeight: 420,  // alto de la foto en cada casilla
+  fit: 'contain',   // 'contain': la foto se ve completa sobre fondo blanco; 'cover': llena la casilla (recorta bordes)
+  maxCols: 3,       // columnas máximas (con 4 prendas se usan 2, para hacer 2 x 2)
+  minWidth: 640,    // ancho mínimo del lienzo (cabe el encabezado)
+  margin: 40,       // margen lateral
+  header: 100,      // alto del encabezado
+  gap: 28,          // espacio entre casillas
+  rowGap: 26,       // espacio entre filas
+  labelLine: 24,    // alto de cada línea del nombre
+  bottom: 28
 };
 
 const COLORS = {

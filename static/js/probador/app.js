@@ -147,7 +147,15 @@ async function saveImage() {
   const btn = $('btnSave');
   btn.disabled = true;
   try {
-    const blob = await canvasBlob($('cv'));
+    // Redibuja y comprueba el lienzo antes de subirlo: si el dibujo falla, el canvas
+    // se queda en su tamaño por defecto (300x150, transparente) y se guardaría negro.
+    const cv = $('cv'), list = chosen();
+    if (!list.every(it => imgs[it.id] && imgs[it.id].complete && imgs[it.id].naturalWidth)) {
+      throw new Error('Espera a que carguen todas las fotos e inténtalo de nuevo.');
+    }
+    drawOutfit(cv, list, imgs);
+    if (cv.width < CANVAS.minWidth) throw new Error('No se pudo dibujar el outfit. Recarga la página (Ctrl + F5).');
+    const blob = await canvasBlob(cv);
     if (!blob) throw new Error('No se pudo generar la imagen.');
     const fd = new FormData();
     fd.append('imagen', blob, 'outfit.jpg');

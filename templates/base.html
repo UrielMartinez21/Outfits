@@ -1,11 +1,11 @@
-{% load static %}<!DOCTYPE html>
+{% load static estaticos %}<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#b4532a">
 <title>Outfits - {% block title %}Probador{% endblock %}</title>
-<link rel="stylesheet" href="{% static 'css/main.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/main.css' %}">
 {% block css %}{% endblock %}
 </head>
 <body>
@@ -13,7 +13,7 @@
 <div id="app">
 {% block body %}{% endblock %}
 </div>
-<script src="{% static 'js/probador/menu.js' %}"></script>
+<script src="{% static_v 'js/probador/menu.js' %}"></script>
 {% block js %}{% endblock %}
 </body>
 </html>

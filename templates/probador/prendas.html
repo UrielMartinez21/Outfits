@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static estaticos %}
 {% block title %}Mis prendas{% endblock %}
-{% block css %}<link rel="stylesheet" href="{% static 'css/probador/outfits.css' %}"><link rel="stylesheet" href="{% static 'css/probador/prendas.css' %}">{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static_v 'css/probador/outfits.css' %}"><link rel="stylesheet" href="{% static_v 'css/probador/prendas.css' %}">{% endblock %}
 {% block body %}
 <div class="page">
   <header class="top">
@@ -44,6 +44,6 @@
 </dialog>
 {% endblock %}
 {% block js %}
-<script src="{% static 'js/probador/eliminar.js' %}"></script>
-<script src="{% static 'js/probador/notificacion.js' %}"></script>
+<script src="{% static_v 'js/probador/eliminar.js' %}"></script>
+<script src="{% static_v 'js/probador/notificacion.js' %}"></script>
 {% endblock %}

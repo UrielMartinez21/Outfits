@@ -244,3 +244,8 @@ class ProbadorTests(TestCase):
                 # Solo una entrada del menú queda marcada como página actual.
                 self.assertContains(r, 'aria-current="page"', count=1)
                 self.assertContains(r, f'href="{reverse("probador:" + activa)}" class="on"')
+
+    def test_css_y_js_llevan_version_para_evitar_cache_viejo(self):
+        r = self.client.get(reverse('probador:index'))
+        self.assertRegex(r.content.decode(), r'js/probador/render\.js\?v=\d+')
+        self.assertRegex(r.content.decode(), r'css/main\.css\?v=\d+')

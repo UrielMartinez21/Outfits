@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% load static %}
-{% block css %}<link rel="stylesheet" href="{% static 'css/probador/probador.css' %}">{% endblock %}
+{% load static estaticos %}
+{% block css %}<link rel="stylesheet" href="{% static_v 'css/probador/probador.css' %}">{% endblock %}
 {% block body %}
 <div id="panel">
   <div class="brand">
@@ -49,8 +49,8 @@
 {{ catalogo|json_script:"catalogo" }}
 {% endblock %}
 {% block js %}
-<script src="{% static 'js/probador/config.js' %}"></script>
-<script src="{% static 'js/probador/avisos.js' %}"></script>
-<script src="{% static 'js/probador/render.js' %}"></script>
-<script src="{% static 'js/probador/app.js' %}"></script>
+<script src="{% static_v 'js/probador/config.js' %}"></script>
+<script src="{% static_v 'js/probador/avisos.js' %}"></script>
+<script src="{% static_v 'js/probador/render.js' %}"></script>
+<script src="{% static_v 'js/probador/app.js' %}"></script>
 {% endblock %}

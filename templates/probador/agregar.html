@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static estaticos %}
 {% block title %}{% if prenda %}Editar prenda{% else %}Agregar prenda{% endif %}{% endblock %}
-{% block css %}<link rel="stylesheet" href="{% static 'css/probador/agregar.css' %}">{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static_v 'css/probador/agregar.css' %}">{% endblock %}
 {% block body %}
 {% csrf_token %}
 <header id="top">
@@ -108,5 +108,5 @@
 <div id="status" role="status" aria-live="polite">{% if prenda %}Cargando la prenda...{% else %}Sube una imagen para empezar.{% endif %}</div>{% if editar %}{{ editar|json_script:"editar" }}{% endif %}
 {% endblock %}
 {% block js %}
-<script src="{% static 'js/probador/agregar.js' %}"></script>
+<script src="{% static_v 'js/probador/agregar.js' %}"></script>
 {% endblock %}
