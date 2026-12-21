@@ -7,7 +7,7 @@
   <h1><small>Whoami</small>¿Qué quieres hacer?</h1>
   <div class="hub">
     {% for t in tarjetas %}
-    <a class="tarjeta" href="{% url t.url %}">
+    <a class="tarjeta" href="{% url t.url %}" style="--i:{{ forloop.counter0 }}">
       <span class="icono" aria-hidden="true">{{ t.icono }}</span>
       <h2>{{ t.titulo }}</h2>
       <p>{{ t.texto }}</p>

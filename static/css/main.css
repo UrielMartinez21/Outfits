@@ -63,3 +63,31 @@ button.cargando{cursor:progress}
 button.cargando::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:girar .7s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){button.cargando::before{animation-duration:2s}}
+
+/* ---------- Animaciones suaves ---------- */
+/* Cambio de pantalla con fundido (navegadores con View Transitions; en los demás no pasa nada). */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+::view-transition-old(menubar),::view-transition-new(menubar){animation:none}
+.menubar{view-transition-name:menubar}
+
+@keyframes aparecer{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes fundido{from{opacity:0}to{opacity:1}}
+@keyframes menuEntra{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes pulso{0%{transform:scale(1)}40%{transform:scale(.94)}100%{transform:scale(1)}}
+
+/* Modales y visor */
+dialog[open]{animation:aparecer .2s ease-out}
+dialog[open]::backdrop{animation:fundido .2s ease-out}
+/* Menú ☰ */
+.menu.abierto{animation:menuEntra .16s ease-out}
+/* Tarjetas que entran escalonadas: --i es la posición (la pone la plantilla), con un máximo de 12. */
+.card,.tarjeta,.lista li{animation:aparecer .35s ease-out both;animation-delay:calc(min(var(--i,0),12) * 40ms)}
+/* Avisos */
+.aviso{animation:aparecer .3s ease-out}
+/* Probador: pequeño pulso al elegir una prenda */
+.item.sel{animation:pulso .25s ease-out}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+}

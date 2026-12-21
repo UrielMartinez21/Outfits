@@ -42,6 +42,8 @@ class Prenda(models.Model):
     imagen = models.ImageField(upload_to=ruta_imagen)
     creada = models.DateTimeField(default=timezone.now, editable=False)
     modificada = models.DateTimeField(default=timezone.now, editable=False)
+    # Colores dominantes de la foto: [{'hex': '#1f2a44', 'peso': 0.6}, ...]. Ver colores.py.
+    colores = models.JSONField(default=list, blank=True, editable=False)
 
     class Meta:
         ordering = ['nombre']
@@ -49,9 +51,20 @@ class Prenda(models.Model):
     def __str__(self):
         return self.nombre
 
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instancia = super().from_db(db, field_names, values)
+        instancia._imagen_cargada = instancia.__dict__.get('imagen')
+        return instancia
+
     def save(self, *args, **kwargs):
         self.modificada = timezone.now()
+        # Recalcula los colores solo si la foto cambió (o si nunca se calcularon).
+        if self.imagen and (not self.colores or self.imagen.name != getattr(self, '_imagen_cargada', None)):
+            from .colores import colores_dominantes
+            self.colores = colores_dominantes(self.imagen)
         super().save(*args, **kwargs)
+        self._imagen_cargada = self.imagen.name
 
     @property
     def url_imagen(self):

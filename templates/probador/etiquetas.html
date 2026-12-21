@@ -20,7 +20,7 @@
       </form>
       <ul class="lista">
         {% for e in s.items %}
-        <li>
+        <li style="--i:{{ forloop.counter0 }}">
           <div class="ver">
             <span class="nombre">{{ e.nombre }}</span>
             <span class="usos">{{ e.usos }} outfit{{ e.usos|pluralize }}</span>

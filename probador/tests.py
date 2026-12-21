@@ -419,3 +419,75 @@ class ProbadorTests(TestCase):
         r = self.client.get(reverse('probador:outfits'))
         self.assertContains(r, 'id="btnVisorAnt"')
         self.assertContains(r, 'id="btnVisorSig"')
+
+    # ---------- Colores ----------
+    def test_colores_dominantes_de_una_foto_lisa(self):
+        from .colores import colores_dominantes
+        colores = colores_dominantes(imagen('x.png', (200, 30, 30)))
+        self.assertEqual(colores[0]['hex'], '#c81e1e')
+        self.assertEqual(colores[0]['peso'], 1.0)
+
+    def test_colores_usa_solo_la_prenda_si_hay_transparencia(self):
+        from .colores import colores_dominantes
+        im = Image.new('RGBA', (40, 40), (255, 255, 255, 0))  # fondo transparente blanco
+        im.paste((10, 40, 120, 255), (10, 10, 30, 30))       # prenda azul
+        buf = io.BytesIO(); im.save(buf, 'PNG')
+        self.assertEqual(colores_dominantes(io.BytesIO(buf.getvalue()))[0]['hex'], '#0a2878')
+
+    def test_colores_de_archivo_ilegible(self):
+        from .colores import colores_dominantes
+        self.assertEqual(colores_dominantes(io.BytesIO(b'no es imagen')), [])
+
+    def test_colores_se_calculan_al_subir_y_al_cambiar_la_foto(self):
+        self.subir()  # foto roja
+        p = Prenda.objects.get()
+        self.assertEqual(p.colores[0]['hex'], '#c81e1e')
+        self.client.post(reverse('probador:editar_prenda', args=[p.slug]), {'imagen': imagen('n.png', (20, 160, 40))})
+        p.refresh_from_db()
+        self.assertEqual(p.colores[0]['hex'], '#14a028')
+
+    def test_colores_no_se_recalculan_si_la_foto_no_cambia(self):
+        self.subir()
+        p = Prenda.objects.get()
+        Prenda.objects.filter(pk=p.pk).update(colores=[{'hex': '#123456', 'peso': 1}])
+        p = Prenda.objects.get()
+        p.nombre = 'Otro nombre'
+        p.save()
+        p.refresh_from_db()
+        self.assertEqual(p.colores[0]['hex'], '#123456')
+
+    def test_paleta_outfit_junta_colores_parecidos(self):
+        from .colores import paleta_outfit
+        class P:
+            def __init__(self, nombre, hex_): self.nombre, self.colores = nombre, ([{'hex': hex_}] if hex_ else [])
+        paleta = paleta_outfit([P('Playera blanca', '#f0f0f0'), P('Tenis blancos', '#f4f2f0'), P('Pantalón', '#8e6b45'), P('Sin color', None)])
+        self.assertEqual([c['hex'] for c in paleta], ['#f0f0f0', '#8e6b45'])
+        self.assertEqual(paleta[0]['prendas'], ['Playera blanca', 'Tenis blancos'])
+
+    def test_galeria_muestra_paleta_del_outfit(self):
+        self.subir()
+        self.guardar(prendas=['camisa_blanca_lisa'])
+        r = self.client.get(reverse('probador:outfits'))
+        self.assertContains(r, 'class="paleta"')
+        self.assertContains(r, '--color:#c81e1e')
+
+    def test_comando_calcular_colores(self):
+        from django.core.management import call_command
+        self.subir()
+        Prenda.objects.update(colores=[])
+        call_command('calcular_colores', stdout=io.StringIO(), stderr=io.StringIO())
+        self.assertEqual(Prenda.objects.get().colores[0]['hex'], '#c81e1e')
+
+    def test_guardar_prenda_con_foto_inexistente_no_falla(self):
+        p = Prenda.objects.create(slug='fantasma', nombre='Fantasma', categoria='playera', imagen='prendas/playeras/no_existe.jpg')
+        self.assertEqual(p.colores, [])
+
+    def test_guardar_outfit_es_atomico_si_falla_al_asociar_prendas(self):
+        from unittest import mock
+        from django.db import OperationalError
+        with mock.patch.object(Prenda.objects, 'filter', side_effect=OperationalError('no such column')):
+            with self.assertRaises(OperationalError):
+                self.guardar(prendas=['algo'])
+        self.assertFalse(Outfit.objects.exists())
+        carpeta = os.path.join(MEDIA_TMP, 'outfits')
+        self.assertEqual(os.listdir(carpeta) if os.path.isdir(carpeta) else [], [])

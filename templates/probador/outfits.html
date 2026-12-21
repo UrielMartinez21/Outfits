@@ -27,11 +27,12 @@
   {% if outfits %}
   <div class="galeria outfits">
     {% for o in outfits %}
-    <figure class="card">
+    <figure class="card" style="--i:{{ forloop.counter0 }}">
       <a href="{{ o.imagen.url }}" class="ver-outfit" data-fecha="{{ o.creado|date:'d/m/Y H:i' }}" aria-label="Ver outfit del {{ o.creado|date:'d/m/Y H:i' }}"><img src="{{ o.imagen.url }}" alt="Outfit del {{ o.creado|date:'d/m/Y H:i' }}" loading="lazy"></a>
       <figcaption>
         <time datetime="{{ o.creado|date:'c' }}">{{ o.creado|date:"d/m/Y H:i" }}</time>
         {% if o.ocasion or o.clima %}<div class="etiquetas">{% if o.ocasion %}<span>{{ o.ocasion.nombre }}</span>{% endif %}{% if o.clima %}<span>{{ o.clima.nombre }}</span>{% endif %}</div>{% endif %}
+        {% if o.paleta %}<ul class="paleta" aria-label="Colores del outfit">{% for c in o.paleta %}<li style="--color:{{ c.hex }}" title="{{ c.prendas|join:', ' }} ({{ c.hex }})"><span class="sr">{{ c.prendas|join:', ' }}</span></li>{% endfor %}</ul>{% endif %}
         {% if o.prendas.all %}<p class="prendas-lista" title="{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}">{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
         <div class="acciones">
           <span class="btns"><a class="link-btn chico" href="{% url 'probador:editar_outfit' o.pk %}">Editar</a><a href="{{ o.imagen.url }}" download>Descargar</a></span>

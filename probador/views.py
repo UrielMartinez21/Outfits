@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Count
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -6,6 +7,7 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.http import require_http_methods, require_POST
 
+from .colores import paleta_outfit
 from .forms import EtiquetaForm, OutfitForm, PrendaForm, PrendaImagenForm, slug_de
 from .models import CATEGORIAS_UNICAS, Categoria, Clima, Ocasion, Outfit, Prenda
 
@@ -95,14 +97,28 @@ def agregar(request):
     prenda.save()
     return JsonResponse({'ok': True, 'slug': prenda.slug, 'url': prenda.imagen.url})
 
+def _guardar_outfit(form, request):
+    """Guarda el outfit y sus prendas juntos: si algo falla, no queda un outfit a medias
+    en la base ni su imagen huérfana en media/."""
+    try:
+        with transaction.atomic():
+            outfit = form.save()
+            outfit.prendas.set(Prenda.objects.filter(slug__in=request.POST.getlist('prendas')))
+    except Exception:
+        imagen = form.instance.imagen
+        if imagen and imagen.name and form.instance.imagen._committed:
+            imagen.storage.delete(imagen.name)
+        raise
+    return outfit
+
+
 @require_POST
 def guardar_outfit(request):
     form = OutfitForm(request.POST, request.FILES)
     if not form.is_valid():
         errores = ' '.join(e for lista in form.errors.values() for e in lista)
         return JsonResponse({'ok': False, 'error': errores}, status=400)
-    outfit = form.save()
-    outfit.prendas.set(Prenda.objects.filter(slug__in=request.POST.getlist('prendas')))
+    outfit = _guardar_outfit(form, request)
     if request.POST.get('desde_edicion') == '1':
         messages.success(request, 'Se guardó como un outfit nuevo; el original no cambió.')
     return JsonResponse({'ok': True, 'id': outfit.pk, 'url': outfit.imagen.url})
@@ -118,8 +134,7 @@ def editar_outfit(request, pk):
     if not form.is_valid():
         errores = ' '.join(e for lista in form.errors.values() for e in lista)
         return JsonResponse({'ok': False, 'error': errores}, status=400)
-    outfit = form.save()
-    outfit.prendas.set(Prenda.objects.filter(slug__in=request.POST.getlist('prendas')))
+    outfit = _guardar_outfit(form, request)
     # La imagen nueva tiene otro nombre; se borra la anterior de media/.
     if anterior and anterior != outfit.imagen.name:
         outfit.imagen.storage.delete(anterior)
@@ -141,6 +156,11 @@ def outfits(request):
         lista = lista.filter(ocasion__slug=ocasion)
     if clima:
         lista = lista.filter(clima__slug=clima)
+    # Paleta: color principal de cada prenda, en el orden del lienzo (capas, torso, pantalón, calzado).
+    orden = {c.value: i for i, c in enumerate(Categoria)}
+    lista = list(lista)
+    for o in lista:
+        o.paleta = paleta_outfit(sorted(o.prendas.all(), key=lambda p: orden.get(p.categoria, 99)))
     return render(request, 'probador/outfits.html', {
         'outfits': lista,
         'ocasiones': ocasiones,

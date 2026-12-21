@@ -12,7 +12,7 @@
   <h2 class="cat">{{ etiqueta }}<small>{{ lista|length }}</small></h2>
   <div class="galeria prendas">
     {% for p in lista %}
-    <figure class="card">
+    <figure class="card" style="--i:{{ forloop.counter0 }}">
       <img src="{{ p.url_imagen }}" alt="{{ p.nombre }}" loading="lazy">
       <figcaption>
         <span class="nombre">{{ p.nombre }}</span>
