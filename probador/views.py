@@ -160,7 +160,9 @@ def outfits(request):
     orden = {c.value: i for i, c in enumerate(Categoria)}
     lista = list(lista)
     for o in lista:
-        o.paleta = paleta_outfit(sorted(o.prendas.all(), key=lambda p: orden.get(p.categoria, 99)))
+        # Mismo orden para la paleta y el mosaico de la tarjeta.
+        o.prendas_orden = sorted(o.prendas.all(), key=lambda p: orden.get(p.categoria, 99))
+        o.paleta = paleta_outfit(o.prendas_orden)
     return render(request, 'probador/outfits.html', {
         'outfits': lista,
         'ocasiones': ocasiones,

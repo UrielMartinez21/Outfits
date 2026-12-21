@@ -28,21 +28,37 @@
   <div class="galeria outfits">
     {% for o in outfits %}
     <figure class="card" style="--i:{{ forloop.counter0 }}">
-      <a href="{{ o.imagen.url }}" class="ver-outfit" data-fecha="{{ o.creado|date:'d/m/Y H:i' }}" aria-label="Ver outfit del {{ o.creado|date:'d/m/Y H:i' }}"><img src="{{ o.imagen.url }}" alt="Outfit del {{ o.creado|date:'d/m/Y H:i' }}" loading="lazy"></a>
-      <figcaption>
-        <time datetime="{{ o.creado|date:'c' }}">{{ o.creado|date:"d/m/Y H:i" }}</time>
-        {% if o.ocasion or o.clima %}<div class="etiquetas">{% if o.ocasion %}<span>{{ o.ocasion.nombre }}</span>{% endif %}{% if o.clima %}<span>{{ o.clima.nombre }}</span>{% endif %}</div>{% endif %}
-        {% if o.paleta %}<ul class="paleta" aria-label="Colores del outfit">{% for c in o.paleta %}<li style="--color:{{ c.hex }}" title="{{ c.prendas|join:', ' }} ({{ c.hex }})"><span class="sr">{{ c.prendas|join:', ' }}</span></li>{% endfor %}</ul>{% endif %}
-        {% if o.prendas.all %}<p class="prendas-lista" title="{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}">{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-        <div class="acciones">
-          <span class="btns"><a class="link-btn chico" href="{% url 'probador:editar_outfit' o.pk %}">Editar</a><a class="link-btn chico" href="{{ o.imagen.url }}" download>Descargar</a></span>
+      <div class="foto">
+        <a href="{{ o.imagen.url }}" class="ver-outfit" data-fecha="{{ o.creado|date:'d/m/Y H:i' }}" aria-label="Ver outfit del {{ o.creado|date:'d/m/Y H:i' }}">
+          {% with ps=o.prendas_orden|slice:":4" extra=o.prendas_orden|length|add:"-4" %}
+          {% if ps %}
+          <div class="mosaico n{{ ps|length }}">
+            {% for p in ps %}<img src="{{ p.url_imagen }}" alt="{{ p.nombre }}" loading="lazy">{% endfor %}
+            {% if extra > 0 %}<span class="extra">+{{ extra }}</span>{% endif %}
+          </div>
+          {% else %}
+          <div class="mosaico n1 sin-prendas"><img src="{{ o.imagen.url }}" alt="Outfit del {{ o.creado|date:'d/m/Y H:i' }}" loading="lazy"></div>
+          {% endif %}
+          {% endwith %}
+        </a>
+        <div class="sobre">
+          <a class="ico" href="{% url 'probador:editar_outfit' o.pk %}" title="Editar" aria-label="Editar outfit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg></a>
+          <a class="ico" href="{{ o.imagen.url }}" download title="Descargar" aria-label="Descargar outfit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></a>
           <form method="post" action="{% url 'probador:eliminar_outfit' o.pk %}" class="form-eliminar">
             {% csrf_token %}
             <input type="hidden" name="ocasion" value="{{ ocasion }}">
             <input type="hidden" name="clima" value="{{ clima }}">
-            <button type="submit" class="sec peligro">Eliminar</button>
+            <button type="submit" class="ico eliminar" title="Eliminar" aria-label="Eliminar outfit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button>
           </form>
         </div>
+      </div>
+      <figcaption>
+        <div class="linea">
+          {% if o.ocasion %}<span class="tag">{{ o.ocasion.nombre }}</span>{% endif %}{% if o.clima %}<span class="tag">{{ o.clima.nombre }}</span>{% endif %}{% if not o.ocasion and not o.clima %}<span class="tag sin">Sin etiquetas</span>{% endif %}
+          {% if o.paleta %}<ul class="paleta" aria-label="Colores del outfit">{% for c in o.paleta %}<li style="--color:{{ c.hex }}" title="{{ c.prendas|join:', ' }} ({{ c.hex }})"><span class="sr">{{ c.prendas|join:', ' }}</span></li>{% endfor %}</ul>{% endif %}
+        </div>
+        <time datetime="{{ o.creado|date:'c' }}">{{ o.creado|date:"j M, H:i"|lower }}</time>
+        {% if o.prendas_orden %}<p class="prendas-lista" title="{{ o.prendas_orden|join:' · ' }}">{{ o.prendas_orden|join:' · ' }}</p>{% else %}<p class="prendas-lista"><em>Sin prendas asociadas</em></p>{% endif %}
       </figcaption>
     </figure>
     {% endfor %}

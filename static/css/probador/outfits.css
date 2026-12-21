@@ -15,8 +15,6 @@ h1 small{display:block;font-family:var(--sans);font-size:11px;font-weight:600;le
 .filtros{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:22px}
 .filtros label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
 .filtros select{width:auto;min-width:150px}
-.etiquetas{display:flex;gap:6px;flex-wrap:wrap}
-.etiquetas span{padding:2px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent-d);font-size:12px;font-weight:600}
 .acciones{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
 .acciones form{margin:0}
 button.peligro{padding:6px 14px;font-size:12.5px;color:#a32a1d;border-color:#e3b9b3}
@@ -39,12 +37,6 @@ dialog.visor::backdrop{background:rgba(20,18,16,.82)}
 /* Oculta la barra de desplazamiento; se sigue desplazando con la rueda, el teclado o el dedo. */
 #app{scrollbar-width:none}
 #app::-webkit-scrollbar{display:none}
-/* Tarjetas compactas en Mis outfits: la miniatura se ajusta al alto de la ventana para que la
-   tarjeta completa quepa en pantalla. Al hacer clic se abre el outfit en grande. */
-.galeria.outfits{grid-template-columns:repeat(auto-fill,minmax(210px,250px));gap:16px}
-.galeria.outfits .card img{height:clamp(150px,34vh,280px);object-fit:contain;padding:8px}
-.galeria.outfits figcaption{padding:8px 12px 12px;gap:5px}
-.galeria.outfits .prendas-lista{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px}
 .acciones .btns{display:flex;align-items:center;gap:8px}
 .link-btn.chico{padding:6px 14px;font-size:12.5px}
 /* Flechas del visor */
@@ -54,13 +46,37 @@ dialog.visor::backdrop{background:rgba(20,18,16,.82)}
 .visor-flecha:hover:not(:disabled){background:rgba(255,255,255,.3);transform:translateY(-50%);box-shadow:none}
 .visor-flecha:disabled{background:rgba(255,255,255,.06);color:rgba(255,255,255,.3);border-color:rgba(255,255,255,.12)}
 .visor-flecha[hidden]{display:none}
-/* Paleta de colores del outfit (un círculo por color principal de sus prendas) */
-.paleta{display:flex;gap:6px;margin:0;padding:0;list-style:none}
-.paleta li{width:20px;height:20px;border-radius:50%;background:var(--color);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14),0 1px 2px rgba(40,30,20,.12);cursor:help;transition:transform .15s}
-.paleta li:hover{transform:scale(1.25)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* Botones de cada tarjeta de outfit: tres partes iguales con separación */
-.galeria.outfits .acciones{gap:6px}
-.galeria.outfits .acciones .btns{flex:2;gap:6px}
-.galeria.outfits .acciones .btns > a,.galeria.outfits .acciones form{flex:1;min-width:0}
-.galeria.outfits .acciones .link-btn.chico,.galeria.outfits .acciones button.peligro{width:100%;justify-content:center;padding:6px 8px}
+/* ---------- Tarjeta de outfit: mosaico de prendas + iconos al pasar el mouse ---------- */
+.galeria.outfits{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.galeria.outfits .card{transition:box-shadow .18s}
+.galeria.outfits .card:hover{box-shadow:0 12px 28px rgba(40,30,20,.13)}
+.galeria.outfits .foto{position:relative}
+.mosaico{display:grid;gap:2px;height:clamp(190px,32vh,280px);background:var(--line);position:relative}
+.galeria.outfits .mosaico img{width:100%;height:100%;object-fit:cover;display:block;background:#efeae0;min-height:0;padding:0}
+.mosaico.n1{grid-template-columns:1fr}
+.mosaico.n2{grid-template-columns:1fr 1fr}
+.mosaico.n3{grid-template-columns:1.3fr 1fr;grid-template-rows:1fr 1fr}
+.mosaico.n3 img:first-child{grid-row:span 2}
+.mosaico.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.galeria.outfits .mosaico.sin-prendas img{object-fit:contain;padding:8px;background:var(--bg)}
+.mosaico .extra{position:absolute;right:0;bottom:0;width:calc(50% - 1px);height:calc(50% - 1px);display:flex;align-items:center;justify-content:center;background:rgba(29,27,25,.55);color:#fff;font:700 20px var(--sans)}
+/* Iconos Editar / Descargar / Eliminar: aparecen al pasar el mouse o con el teclado; en pantallas táctiles, siempre */
+.sobre{position:absolute;top:8px;right:8px;display:flex;gap:6px;opacity:0;transform:translateY(-4px);transition:opacity .18s,transform .18s}
+.card:hover .sobre,.card:focus-within .sobre{opacity:1;transform:none}
+@media (hover:none){.sobre{opacity:1;transform:none}}
+.sobre form{margin:0}
+.ico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;background:rgba(255,253,249,.95);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.15);transition:background .15s,color .15s,transform .15s,box-shadow .15s}
+.ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ico:hover,button.ico:hover:not(:disabled){background:#fff;color:var(--accent-d);transform:translateY(-1px);box-shadow:0 6px 14px rgba(0,0,0,.18)}
+button.ico.eliminar:hover:not(:disabled){color:#a32a1d;background:#fbeae7}
+/* Cuerpo compacto: etiquetas y paleta en una línea, fecha corta, prendas en 2 líneas */
+.galeria.outfits figcaption{padding:10px 12px 12px;gap:6px;font-size:12.5px}
+.galeria.outfits time{font-size:12px;font-weight:400;color:var(--muted)}
+.linea{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tag{padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent-d);font-size:12px;font-weight:600}
+.tag.sin{background:var(--bg);color:var(--muted);font-weight:500}
+.paleta{display:inline-flex;gap:4px;margin:0 0 0 auto;padding:0;list-style:none}
+.paleta li{width:15px;height:15px;border-radius:50%;background:var(--color);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);cursor:help;transition:transform .15s}
+.paleta li:hover{transform:scale(1.3)}
+.galeria.outfits .prendas-lista{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;line-height:1.4}

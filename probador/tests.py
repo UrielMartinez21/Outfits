@@ -511,3 +511,32 @@ class ProbadorTests(TestCase):
         self.assertContains(r, 'Camisas')
         self.assertNotContains(r, 'id="fname"')
         self.assertNotContains(r, 'id="btnUp"')
+
+    # ---------- Tarjeta de outfit: mosaico + iconos ----------
+    def test_tarjeta_outfit_mosaico_con_prendas_e_iconos(self):
+        for i, cat in enumerate(['playera', 'pantalon', 'calzado', 'capa', 'sueter']):
+            self.subir(nombre=f'Prenda {i}', categoria=cat)
+        self.guardar(prendas=[f'prenda_{i}' for i in range(5)])
+        o = Outfit.objects.get()
+        r = self.client.get(reverse('probador:outfits'))
+        html = r.content.decode()
+        self.assertIn('class="mosaico n4"', html)        # máximo 4 fotos
+        self.assertIn('<span class="extra">+1</span>', html)
+        self.assertEqual(html.count('/media/prendas/'), 4)  # solo las 4 del mosaico
+        self.assertIn(f'href="{reverse("probador:editar_outfit", args=[o.pk])}"', html)
+        self.assertIn('class="ico eliminar"', html)
+        self.assertIn(f'href="{o.imagen.url}" download', html)
+        self.assertIn(f'href="{o.imagen.url}" class="ver-outfit"', html)  # clic abre el visor con la imagen completa
+        # Orden del lienzo: capa, suéter, playera, pantalón (el calzado queda en el +1)
+        mosaico = html[html.index('class="mosaico n4"'):html.index('class="extra"')]
+        self.assertLess(mosaico.index('Prenda 3'), mosaico.index('Prenda 4'))
+        self.assertLess(mosaico.index('Prenda 4'), mosaico.index('Prenda 0'))
+        self.assertNotIn('Prenda 2"', mosaico)
+
+    def test_tarjeta_outfit_sin_prendas_usa_la_imagen(self):
+        self.guardar()
+        o = Outfit.objects.get()
+        r = self.client.get(reverse('probador:outfits'))
+        self.assertContains(r, 'class="mosaico n1 sin-prendas"')
+        self.assertContains(r, 'Sin prendas asociadas')
+        self.assertContains(r, 'Sin etiquetas')
