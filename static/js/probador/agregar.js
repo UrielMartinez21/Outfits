@@ -21,8 +21,9 @@ async function loadFile(f, inicial = false) {
   S = { w, h, orig, mask, undo: [], e: E0(), erode: 0, feather: 0, cut };
   lasso = []; cv.width = w; cv.height = h; cv.style.display = 'block'; $('empty').style.display = 'none';
   if (!EDIT) $('fname').value = (f.name || 'prenda').replace(/\.[^.]+$/, '');
-  ['btnEnh', 'btnNoEnh', 'btnSave', 'btnReset'].forEach(id => $(id).disabled = false); $('btnUndo').disabled = true;
-  syncSliders(); schedule(); if (inicial) sinGuardar = false; // abrir una prenda guardada no es un cambio
+  ['btnEnh', 'btnNoEnh', 'btnReset'].forEach(id => $(id).disabled = false); $('btnUndo').disabled = true;
+  $('previa').hidden = false; abrirPaso('paso1');
+  syncSliders(); schedule(); actualizarGuardar(); if (inicial) sinGuardar = false; // abrir una prenda guardada no es un cambio
   status(EDIT ? 'Prenda cargada. Retoca el recorte o aplica mejoras y guarda los cambios.' : 'Imagen cargada (' + w + 'x' + h + '). Recorta la prenda con el lazo.');
 }
 if (!EDIT) {
@@ -112,6 +113,7 @@ function schedule() { sinGuardar = !!S; if (raf) return; raf = requestAnimationF
 function draw() {
   if (!S) return;
   ctx.putImageData($('showOrig').checked ? S.orig : render(true), 0, 0);
+  programarPrevia();
   if (lasso.length) {
     const k = cv.width / cv.getBoundingClientRect().width; ctx.save(); ctx.lineWidth = 2 * k; ctx.strokeStyle = '#ff2d55'; ctx.fillStyle = '#fff';
     ctx.beginPath(); lasso.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
@@ -227,7 +229,7 @@ $('btnSave').onclick = async () => {
     else status(res.status === 409 ? 'No se guard\u00f3.' : 'Error: ' + (res.data.error || res.status));
   } catch (e) { status('Error al guardar: ' + e.message); }
   cargando($('btnSave'), false);
-  $('btnSave').disabled = false;
+  actualizarGuardar();
 };
 /* ---------- modo edición: carga la foto guardada ---------- */
 if (EDIT) {
@@ -235,3 +237,100 @@ if (EDIT) {
     .then(b => loadFile(new File([b], EDIT.nombre, { type: b.type }), true))
     .catch(() => status('No se pudo cargar la foto de la prenda.'));
 }
+
+/* ---------- Guardar: solo con foto, nombre y categoría ---------- */
+function actualizarGuardar() {
+  const faltan = [];
+  if (!S) faltan.push('una foto');
+  if (!EDIT) {
+    if (!$('fname').value.trim()) faltan.push('el nombre');
+    if (!$('catSel').value) faltan.push('la categoría');
+  }
+  const btn = $('btnSave');
+  if (btn.classList.contains('cargando')) return;
+  btn.disabled = faltan.length > 0;
+  btn.title = faltan.length ? 'Falta ' + faltan.join(', ').replace(/, ([^,]*)$/, ' y $1') : '';
+}
+if (!EDIT) {
+  $('fname').addEventListener('input', actualizarGuardar);
+  $('catSel').addEventListener('change', actualizarGuardar);
+}
+actualizarGuardar();
+
+/* ---------- Pasos plegables: solo uno abierto a la vez ---------- */
+const PASOS = [...document.querySelectorAll('details.paso')];
+function abrirPaso(id) {
+  PASOS.forEach(d => { d.open = d.id === id; });
+}
+PASOS.forEach(d => d.addEventListener('toggle', () => {
+  if (d.open) PASOS.forEach(o => { if (o !== d) o.open = false; });
+}));
+document.querySelectorAll('button.siguiente').forEach(b => {
+  b.onclick = () => { abrirPaso(b.dataset.abrir); $(b.dataset.abrir).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+});
+
+/* ---------- Vista previa "Así se verá" ---------- */
+// Usa el mismo resultado que se guardaría (buildExport) y lo muestra como en el panel del
+// probador (casilla 3:4 que se llena) y como en la imagen del outfit (foto completa sobre blanco).
+let previaTimer = 0;
+function programarPrevia() {
+  clearTimeout(previaTimer);
+  previaTimer = setTimeout(dibujarPrevia, 350);
+}
+function dibujarPrevia() {
+  if (!S || $('showOrig').checked) return;
+  const img = buildExport();
+  const panel = $('previaPanel'), gp = panel.getContext('2d');
+  gp.fillStyle = '#efeae0'; gp.fillRect(0, 0, panel.width, panel.height);
+  const sc = Math.max(panel.width / img.width, panel.height / img.height);
+  gp.drawImage(img, (panel.width - img.width * sc) / 2, (panel.height - img.height * sc) / 2, img.width * sc, img.height * sc);
+  const out = $('previaOutfit'), go = out.getContext('2d');
+  go.fillStyle = '#fff'; go.fillRect(0, 0, out.width, out.height);
+  const s2 = Math.min(out.width / img.width, out.height / img.height);
+  go.drawImage(img, (out.width - img.width * s2) / 2, (out.height - img.height * s2) / 2, img.width * s2, img.height * s2);
+  pintarColores(coloresAprox(img));
+}
+// Aproximación en el navegador de probador/colores.py: si hay transparencia usa solo la prenda;
+// si no, la zona central. Al guardar, el servidor calcula los colores definitivos.
+function coloresAprox(img) {
+  const k = Math.min(1, 120 / Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  let transparente = false;
+  for (let p = 3; p < d.length; p += 4) if (d[p] < 250) { transparente = true; break; }
+  const x0 = transparente ? 0 : Math.floor(w * .2), x1 = transparente ? w : Math.ceil(w * .8);
+  const y0 = transparente ? 0 : Math.floor(h * .15), y1 = transparente ? h : Math.ceil(h * .85);
+  const cubetas = new Map();
+  let total = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const p = (y * w + x) * 4;
+    if (transparente && d[p + 3] <= 128) continue;
+    const clave = (d[p] >> 4) << 8 | (d[p + 1] >> 4) << 4 | (d[p + 2] >> 4);
+    const b = cubetas.get(clave) || [0, 0, 0, 0];
+    b[0] += d[p]; b[1] += d[p + 1]; b[2] += d[p + 2]; b[3]++;
+    cubetas.set(clave, b); total++;
+  }
+  if (total < 10) return [];
+  // Los más presentes primero, saltando los casi iguales a uno ya elegido (como paleta_outfit en colores.py).
+  const elegidos = [];
+  for (const [r, g2, b, n] of [...cubetas.values()].sort((a, b) => b[3] - a[3])) {
+    const c = [r / n, g2 / n, b / n];
+    if (elegidos.some(e => Math.hypot(e[0] - c[0], e[1] - c[1], e[2] - c[2]) < 40)) continue;
+    elegidos.push(c);
+    if (elegidos.length === 3) break;
+  }
+  return elegidos.map(c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''));
+}
+function pintarColores(colores) {
+  const ul = $('previaColores');
+  ul.innerHTML = '';
+  colores.forEach(hex => {
+    const li = document.createElement('li');
+    li.style.setProperty('--color', hex);
+    li.title = hex + ' (aprox.)';
+    ul.appendChild(li);
+  });
+}
+['fmt', 'trim'].forEach(id => $(id).addEventListener('change', programarPrevia));

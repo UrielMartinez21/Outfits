@@ -4,21 +4,11 @@
 {% block css %}<link rel="stylesheet" href="{% static_v 'css/probador/agregar.css' %}">{% endblock %}
 {% block body %}
 {% csrf_token %}
-<header id="top">
-  <div class="brand">
-    <small>Whoami</small>
-    <h1>{% if prenda %}Editar prenda{% else %}Agregar prenda{% endif %}</h1>
-  </div>
-  <span class="sp"></span>
-  {% if not prenda %}<button id="btnUp">Subir imagen</button>{% endif %}
-  <input type="file" id="file" accept="image/*" hidden>
-</header>
-
 <div id="body">
   <aside id="panel">
 
-    <section class="card">
-      <h2><b>1</b>Recorta la prenda</h2>
+    <details class="card paso" id="paso1" open>
+      <summary><h2><b>1</b>Recorta la prenda</h2></summary>
       <p class="note">Quita el fondo para que solo se vea la prenda.</p>
       <div class="opt tools">
         <label><input type="radio" name="tool" value="lasso" checked><span>Lazo</span></label>
@@ -28,7 +18,10 @@
       </div>
 
       <div id="lassoBox">
-        <p class="note"><b>Lazo:</b> haz clic alrededor de la prenda para poner puntos. Cierra con Enter, doble clic o clic en el primer punto. Retroceso quita el &uacute;ltimo punto y Esc cancela.</p>
+        <details class="ayuda">
+          <summary aria-label="Cómo usar el lazo">&#9432; Cómo usar el lazo</summary>
+          <p class="note">Haz clic alrededor de la prenda para poner puntos. Cierra con Enter, doble clic o clic en el primer punto. Retroceso quita el &uacute;ltimo punto y Esc cancela.</p>
+        </details>
         <div class="opt modes">
           <label><input type="radio" name="lmode" value="keep" checked><span>Conservar lo de adentro</span></label>
           <label><input type="radio" name="lmode" value="remove"><span>Quitar lo de adentro</span></label>
@@ -36,12 +29,18 @@
         <div class="row"><button id="btnClose" class="sec">Cerrar recorte</button><button id="btnCancelL" class="sec">Cancelar</button></div>
       </div>
       <div id="wandBox" style="display:none">
-        <p class="note"><b>Varita:</b> haz clic sobre el fondo para quitar los colores parecidos.</p>
+        <details class="ayuda">
+          <summary aria-label="Cómo usar la varita">&#9432; Cómo usar la varita</summary>
+          <p class="note">Haz clic sobre el fondo para quitar los colores parecidos.</p>
+        </details>
         <label class="rng">Tolerancia <span class="v" id="vTol">20</span><input type="range" id="tol" min="2" max="100" value="20"></label>
         <label class="chk"><input type="checkbox" id="contig" checked> Solo zona conectada</label>
       </div>
       <div id="brushBox" style="display:none">
-        <p class="note"><b>Borrar / Restaurar:</b> pinta sobre la imagen para limpiar detalles.</p>
+        <details class="ayuda">
+          <summary aria-label="Cómo borrar o restaurar">&#9432; Cómo borrar o restaurar</summary>
+          <p class="note">Pinta sobre la imagen para limpiar detalles.</p>
+        </details>
         <label class="rng">Tama&ntilde;o del pincel <span class="v" id="vBrush">30</span><input type="range" id="brush" min="3" max="200" value="30"></label>
       </div>
 
@@ -52,10 +51,11 @@
         <label class="rng">Reducir borde (quita halo del fondo) <span class="v" id="vErode">0</span><input type="range" id="erode" min="0" max="6" value="0"></label>
         <label class="rng">Suavizar borde <span class="v" id="vFeather">0</span><input type="range" id="feather" min="0" max="6" value="0"></label>
       </details>
-    </section>
+      <button type="button" class="sec siguiente" data-abrir="paso2">Siguiente: mejorar la foto &rarr;</button>
+    </details>
 
-    <section class="card">
-      <h2><b>2</b>Mejora la foto</h2>
+    <details class="card paso" id="paso2">
+      <summary><h2><b>2</b>Mejora la foto</h2></summary>
       <p class="note">&ldquo;Mejorar&rdquo; aclara las sombras y sube un poco contraste, color y nitidez, sin cambiar el tono real de la prenda.</p>
       <div class="row"><button id="btnEnh" disabled>Mejorar</button><button id="btnNoEnh" class="sec" disabled>Quitar mejora</button></div>
       <label class="chk"><input type="checkbox" id="showOrig"> Ver original</label>
@@ -67,19 +67,11 @@
         <label class="rng">Aclarar sombras <span class="v" id="vShadow">0</span><input type="range" id="shadow" min="0" max="100" value="0"></label>
         <label class="rng">Nitidez <span class="v" id="vSharp">0</span><input type="range" id="sharp" min="0" max="100" value="0"></label>
       </details>
-    </section>
+      <button type="button" class="sec siguiente" data-abrir="paso3">Siguiente: formato &rarr;</button>
+    </details>
 
-    <section class="card">
-      <h2><b>3</b>Gu&aacute;rdala</h2>
-      {% if prenda %}<p class="note">Prenda: <b>{{ prenda.nombre }}</b>. Al guardar se reemplaza su foto actual; el nombre y la categor&iacute;a no cambian.</p>{% else %}
-      <label class="fld">Nombre de la prenda<input type="text" id="fname" placeholder="ej. Camisa blanca lisa" maxlength="120"></label>
-      <label class="fld">Categor&iacute;a
-        <select id="catSel">
-          <option value="">Elige una categor&iacute;a</option>
-          {% for valor, etiqueta in categorias %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}
-        </select>
-      </label>
-      {% endif %}
+    <details class="card paso" id="paso3">
+      <summary><h2><b>3</b>Formato</h2></summary>
       <label class="fld">Formato
         <select id="fmt">
           <option value="png">PNG con fondo transparente</option>
@@ -88,21 +80,46 @@
         </select>
       </label>
       <label class="chk"><input type="checkbox" id="trim" checked> Recortar al contorno de la prenda</label>
-    </section>
-
-    <div class="savebar">
-      <button id="btnSave" class="big" disabled>{% if prenda %}Guardar cambios{% else %}Guardar prenda{% endif %}</button>
-      <p class="note" id="saveNote">Se guarda en el servidor y aparece de inmediato en el probador.</p>
-    </div>
+      <p class="note">Cuando est&eacute; lista, completa los datos de arriba y pulsa &laquo;{% if prenda %}Guardar cambios{% else %}Guardar prenda{% endif %}&raquo;.</p>
+    </details>
   </aside>
 
-  <main id="stage">
-    <div id="empty">
-      <div class="drop-ico">&#128247;</div>
-      <h3>{% if prenda %}Cargando la prenda...{% else %}Sube la foto de tu prenda{% endif %}</h3>
-      {% if not prenda %}<p>Haz clic aqu&iacute;, arrastra una imagen o p&eacute;gala con <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>{% endif %}
+  <main id="area">
+    <div id="datos">
+      {% if prenda %}
+      <div class="editando"><small>Editando</small><b>{{ prenda.nombre }}</b><span>{{ prenda.get_categoria_display }}</span></div>
+      <span class="sp"></span>
+      {% else %}
+      <label class="dato nombre"><span>Nombre</span><input type="text" id="fname" placeholder="ej. Camisa blanca lisa" maxlength="120" autocomplete="off"></label>
+      <label class="dato"><span>Categor&iacute;a</span>
+        <select id="catSel">
+          <option value="">Elige una</option>
+          {% for valor, etiqueta in categorias %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </label>
+      <button id="btnUp" class="sec">Subir imagen</button>
+      {% endif %}
+      <input type="file" id="file" accept="image/*" hidden>
+      <button id="btnSave" disabled>{% if prenda %}Guardar cambios{% else %}Guardar prenda{% endif %}</button>
     </div>
-    <canvas id="cv"></canvas>
+
+    <div id="stage">
+      <div id="empty">
+        <div class="drop-ico">&#128247;</div>
+        <h3>{% if prenda %}Cargando la prenda...{% else %}Sube la foto de tu prenda{% endif %}</h3>
+        {% if not prenda %}<p>Haz clic aqu&iacute;, arrastra una imagen o p&eacute;gala con <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>{% endif %}
+      </div>
+      <canvas id="cv"></canvas>
+
+      <aside id="previa" hidden aria-label="Vista previa">
+        <h4>As&iacute; se ver&aacute;</h4>
+        <div class="previa-tiles">
+          <figure><canvas id="previaPanel" width="96" height="128"></canvas><figcaption>En el panel</figcaption></figure>
+          <figure><canvas id="previaOutfit" width="102" height="126"></canvas><figcaption>En el outfit</figcaption></figure>
+        </div>
+        <ul id="previaColores" class="previa-colores" aria-label="Colores dominantes (aproximados)"></ul>
+      </aside>
+    </div>
   </main>
 </div>
 <div id="status" role="status" aria-live="polite">{% if prenda %}Cargando la prenda...{% else %}Sube una imagen para empezar.{% endif %}</div>{% if editar %}{{ editar|json_script:"editar" }}{% endif %}

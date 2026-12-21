@@ -1,21 +1,36 @@
 /* Página "Agregar prenda". Variables y botones: ver ../main.css */
 body{font-size:14px}
 
-/* ---------- Encabezado ---------- */
-#top{display:flex;gap:10px;align-items:center;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
-#top .sp{flex:1}
-#top h1{font-family:var(--serif);font-size:22px;letter-spacing:-.01em;margin:0}
-#top .brand small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
-
 #body{flex:1;display:flex;min-height:0}
+#area{flex:1;min-width:0;display:flex;flex-direction:column}
 
 /* ---------- Panel de pasos ---------- */
-#panel{width:350px;min-width:350px;background:var(--surface);border-right:1px solid var(--line);overflow-y:auto;padding:16px 16px 0}
+#panel{width:350px;min-width:350px;background:var(--surface);border-right:1px solid var(--line);overflow-y:auto;padding:16px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin-bottom:14px;box-shadow:0 1px 2px rgba(40,30,20,.04)}
 .card h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;font:700 16px var(--serif)}
 .card h2 b{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:50%;background:var(--accent);color:#fff;font:700 13px var(--sans)}
 .note{font-size:12.5px;color:var(--muted);margin:4px 0 10px;line-height:1.45}
 .note b{color:var(--ink)}
+
+/* Pasos plegables: solo uno abierto a la vez (ver agregar.js) */
+.paso{padding:0;overflow:hidden;margin-top:0;border-top:1px solid var(--line)}
+.paso > summary{display:flex;align-items:center;padding:14px;cursor:pointer;list-style:none;border-radius:14px;transition:background .15s}
+.paso > summary::-webkit-details-marker{display:none}
+.paso > summary::before{content:none}
+.paso > summary::after{content:"\25BE";margin-left:auto;color:var(--muted);transition:transform .2s}
+.paso[open] > summary::after{transform:rotate(180deg)}
+.paso > summary:hover{background:var(--bg)}
+.paso > summary h2{margin:0;color:var(--ink)}
+.paso:not([open]) > summary h2 b{background:var(--line-d)}
+.paso > :not(summary){margin-left:14px;margin-right:14px}
+.paso[open]{padding-bottom:14px}
+.paso[open] > summary{padding-bottom:8px}
+/* Ayuda ⓘ dentro de un paso */
+details.ayuda{margin:4px 0 2px;border:0;padding:0}
+details.ayuda > summary{font-size:12.5px;color:var(--muted)}
+details.ayuda > summary::before{content:none}
+details.ayuda .note{margin:4px 0 6px;padding:8px 10px;background:var(--bg);border-radius:8px}
+button.siguiente{width:calc(100% - 28px);margin-top:12px;padding:9px 12px;font-size:13px}
 
 .row{display:flex;gap:8px;margin:10px 0 4px}
 .row button{flex:1;padding:9px 10px}
@@ -43,15 +58,23 @@ summary::-webkit-details-marker{display:none}
 summary::before{content:"\25B8";display:inline-block;margin-right:6px;transition:transform .15s}
 details[open] > summary::before{transform:rotate(90deg)}
 
-/* Barra de guardado siempre visible */
-.savebar{position:sticky;bottom:0;margin:0 -16px;padding:12px 16px 14px;background:linear-gradient(rgba(255,253,249,0),var(--surface) 22%);}
-button.big{width:100%;padding:13px;font-size:15px}
-.savebar .note{margin:8px 0 0;text-align:center}
+/* ---------- Barra de datos y guardado (sobre la foto) ---------- */
+#datos{display:flex;align-items:flex-end;gap:10px;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#datos .sp{flex:1}
+.dato{display:grid;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.dato.nombre{flex:1;min-width:200px}
+.dato input,.dato select{padding:8px 11px}
+.dato select{width:auto;min-width:170px}
+#datos button{padding:9px 18px}
+.editando{display:flex;align-items:baseline;gap:10px;align-self:center}
+.editando small{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.editando b{font:700 18px var(--serif)}
+.editando span{font-size:12.5px;color:var(--muted)}
 
 /* ---------- Área de trabajo ---------- */
-#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background:repeating-conic-gradient(#e9e3d6 0 25%,#f4f1ea 0 50%) 0 0/22px 22px;transition:box-shadow .15s}
+#stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background:repeating-conic-gradient(#e9e3d6 0 25%,#f4f1ea 0 50%) 0 0/22px 22px;transition:box-shadow .15s}
 #stage.drag{box-shadow:inset 0 0 0 4px var(--accent)}
-canvas#cv{max-width:100%;max-height:calc(100vh - 170px);outline:1px solid rgba(0,0,0,.2);cursor:crosshair;touch-action:none;display:none;background:transparent}
+canvas#cv{max-width:100%;max-height:calc(100vh - 190px);outline:1px solid rgba(0,0,0,.2);cursor:crosshair;touch-action:none;display:none;background:transparent}
 #empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--muted);background:rgba(255,253,249,.92);padding:44px 40px;border:2px dashed #d0c5b0;border-radius:18px;max-width:440px;cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s}
 #empty:hover,#stage.drag #empty{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--shadow)}
 #empty h3{margin:0;font:700 22px var(--serif);color:var(--ink)}
@@ -59,13 +82,27 @@ canvas#cv{max-width:100%;max-height:calc(100vh - 170px);outline:1px solid rgba(0
 .drop-ico{font-size:44px;opacity:.8}
 kbd{font:600 11.5px var(--sans);padding:2px 6px;border:1px solid var(--line-d);border-bottom-width:2px;border-radius:6px;background:#fff;color:var(--ink)}
 
+/* ---------- Vista previa "Así se verá" ---------- */
+#previa{position:absolute;right:16px;bottom:16px;z-index:2;padding:10px 12px 12px;background:rgba(255,253,249,.96);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(40,30,20,.16);backdrop-filter:blur(6px)}
+#previa[hidden]{display:none}
+#previa h4{margin:0 0 8px;font:700 13px var(--serif)}
+.previa-tiles{display:flex;gap:10px;align-items:flex-end}
+.previa-tiles figure{margin:0;text-align:center}
+.previa-tiles canvas{display:block;border-radius:8px;border:1px solid var(--line);background:#efeae0}
+#previaOutfit{background:#f4f1ea;border-radius:4px}
+.previa-tiles figcaption{margin-top:4px;font-size:10.5px;color:var(--muted)}
+.previa-colores{display:flex;gap:5px;margin:9px 0 0;padding:0;list-style:none}
+.previa-colores li{width:18px;height:18px;border-radius:50%;background:var(--color);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.previa-colores:empty{display:none}
+
 /* ---------- Barra de estado ---------- */
 #status{padding:9px 24px;background:var(--surface);border-top:1px solid var(--line);color:#4a453e;font-size:13px;min-height:38px}
 
 @media (max-width:860px){
-  #top{padding:12px 16px}
+  #datos{padding:10px 16px}
   #body{flex-direction:column;flex:none}
   #panel{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line);overflow:visible}
-  #stage{min-height:60vh}
+  #stage{min-height:60vh;flex-direction:column}
+  #previa{position:static;margin-top:12px}
   canvas#cv{max-height:none}
 }

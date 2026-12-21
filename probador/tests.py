@@ -491,3 +491,23 @@ class ProbadorTests(TestCase):
         self.assertFalse(Outfit.objects.exists())
         carpeta = os.path.join(MEDIA_TMP, 'outfits')
         self.assertEqual(os.listdir(carpeta) if os.path.isdir(carpeta) else [], [])
+
+    # ---------- Pantalla Agregar prenda ----------
+    def test_agregar_tiene_barra_de_datos_pasos_y_vista_previa(self):
+        r = self.client.get(reverse('probador:agregar'))
+        html = r.content.decode()
+        for fragmento in ('id="datos"', 'id="fname"', 'id="catSel"', 'id="btnUp"', 'id="btnSave"', 'id="previa"', 'id="previaColores"'):
+            self.assertIn(fragmento, html)
+        self.assertEqual(html.count('class="card paso"'), 3)
+        self.assertIn('id="paso1" open', html)
+        self.assertNotIn('id="top"', html)  # ya no hay segundo encabezado
+        self.assertNotIn('class="savebar"', html)
+
+    def test_editar_prenda_muestra_nombre_y_no_pide_datos(self):
+        self.subir()
+        r = self.client.get(reverse('probador:editar_prenda', args=['camisa_blanca_lisa']))
+        self.assertContains(r, 'class="editando"')
+        self.assertContains(r, 'Camisa blanca lisa')
+        self.assertContains(r, 'Camisas')
+        self.assertNotContains(r, 'id="fname"')
+        self.assertNotContains(r, 'id="btnUp"')
