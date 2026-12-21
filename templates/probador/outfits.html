@@ -35,7 +35,7 @@
         {% if o.paleta %}<ul class="paleta" aria-label="Colores del outfit">{% for c in o.paleta %}<li style="--color:{{ c.hex }}" title="{{ c.prendas|join:', ' }} ({{ c.hex }})"><span class="sr">{{ c.prendas|join:', ' }}</span></li>{% endfor %}</ul>{% endif %}
         {% if o.prendas.all %}<p class="prendas-lista" title="{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}">{% for p in o.prendas.all %}{{ p.nombre }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
         <div class="acciones">
-          <span class="btns"><a class="link-btn chico" href="{% url 'probador:editar_outfit' o.pk %}">Editar</a><a href="{{ o.imagen.url }}" download>Descargar</a></span>
+          <span class="btns"><a class="link-btn chico" href="{% url 'probador:editar_outfit' o.pk %}">Editar</a><a class="link-btn chico" href="{{ o.imagen.url }}" download>Descargar</a></span>
           <form method="post" action="{% url 'probador:eliminar_outfit' o.pk %}" class="form-eliminar">
             {% csrf_token %}
             <input type="hidden" name="ocasion" value="{{ ocasion }}">
