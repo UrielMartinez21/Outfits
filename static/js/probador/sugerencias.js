@@ -1,11 +1,10 @@
-/* Sugerencias para completar un outfit. Funciones puras. Depende de avisos.js.
+/* Sugerencias para completar un outfit. Funciones puras. Depende de avisos.js y puntaje.js.
  *
  * Para cada prenda candidata se calculan los avisos que traería al outfit (los mismos que
  * muestra el probador) y se ordenan de menos a más avisos.
  */
 const CATEGORIAS_SUGERIDAS = ['pantalon', 'calzado', 'capa'];
 const MAX_SUGERENCIAS = 4;
-const PUNTOS_POR_AVISO = 25;
 // Ante un empate se prefiere el color que menos compite.
 const ORDEN_FAMILIA = { neutro: 0, tierra: 1, color: 2 };
 
@@ -51,7 +50,7 @@ function sugerirPrendas(elegidas, catalogo, categoria, limite) {
       return {
         item,
         avisos,
-        puntaje: Math.max(0, 100 - PUNTOS_POR_AVISO * avisos.length),
+        puntaje: puntajeDeAvisos(avisos.length, 0),
         motivo: avisos.length ? avisos[0] : _motivoPositivo(item, elegidas),
         _distanciaFormalidad: medio === null || nivel === null ? 0 : Math.abs(nivel - medio),
         _familia: item.color ? ORDEN_FAMILIA[item.color.familia] : 1,

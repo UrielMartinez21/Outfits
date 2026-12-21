@@ -249,7 +249,9 @@ class AtributosEnVistasTests(TestCase):
         self.assertIn('id="sugerencias"', html)
         self.assertIn('js/probador/sugerencias.js', html)
         # Se carga después de avisos.js (usa sus funciones) y antes de app.js (que la llama).
-        self.assertLess(html.index('probador/avisos.js'), html.index('probador/sugerencias.js'))
+        self.assertIn('id="puntaje"', html)
+        self.assertLess(html.index('probador/avisos.js'), html.index('probador/puntaje.js'))
+        self.assertLess(html.index('probador/puntaje.js'), html.index('probador/sugerencias.js'))
         self.assertLess(html.index('probador/sugerencias.js'), html.index('probador/app.js'))
     def test_endpoint_de_sugerencia(self):
         r = self.client.get(reverse('probador:sugerir_atributos'), {'nombre': 'Suéter de rayas', 'categoria': 'sueter'})
@@ -380,8 +382,8 @@ class AvisosJsTests(SimpleTestCase):
         self.hay(avisos, 'Varias capas')
 
 
-class SugerenciasJsTests(SimpleTestCase):
-    """«Completa tu outfit»: ejecuta avisos.js y sugerencias.js con Node en un mismo contexto."""
+class OutfitJsTests(SimpleTestCase):
+    """«Completa tu outfit» y puntaje: ejecuta avisos.js, puntaje.js y sugerencias.js con Node en un mismo contexto."""
 
     @classmethod
     def setUpClass(cls):
@@ -391,7 +393,7 @@ class SugerenciasJsTests(SimpleTestCase):
             raise SkipTest('Node.js no está instalado.')
 
     def js(self, expresion, **datos):
-        archivos = [str(AVISOS_JS), str(AVISOS_JS.with_name('sugerencias.js'))]
+        archivos = [str(AVISOS_JS.with_name(n)) for n in ('avisos.js', 'puntaje.js', 'sugerencias.js')]
         script = (
             "const vm=require('vm'),fs=require('fs');const c={};vm.createContext(c);"
             f"for (const f of {json.dumps(archivos)}) vm.runInContext(fs.readFileSync(f,'utf8'),c);"
@@ -480,3 +482,77 @@ class SugerenciasJsTests(SimpleTestCase):
         self.assertEqual(r[:2], ['Falta el pantalón.', 'Falta el calzado.'])
         self.assertEqual(len(r), 3)
         self.assertEqual(self.js('avisosDeCombinacion(D.e)', e=elegidas), r[2:])
+
+    # ---------- Puntaje y explicación ----------
+    def evaluar(self, *prendas):
+        return self.js('evaluarOutfit(D.e)', e=list(prendas))
+
+    def completo(self):
+        return [_prenda('pantalon', 'Pantalón negro', '#1a1a1a'), _prenda('calzado', 'Tenis blancos', '#f2f2f2')]
+
+    def test_outfit_sin_avisos_saca_100(self):
+        ev = self.evaluar(*self.completo(), _prenda('playera', 'Playera blanca', '#f2f2f2'))
+        self.assertEqual((ev['puntaje'], ev['nivel'], ev['veredicto']), (100, 'muy-bien', 'Muy buena combinación'))
+        self.assertEqual((ev['avisos'], ev['faltantes']), ([], []))
+
+    def test_cada_aviso_resta_25_y_cada_faltante_10(self):
+        dos_patrones = [_prenda('camisa', 'Camisa a cuadros', estampado='cuadros'), _prenda('sueter', 'Suéter de rayas', estampado='rayas')]
+        ev = self.evaluar(*self.completo(), *dos_patrones)
+        self.assertEqual((ev['puntaje'], ev['nivel']), (75, 'bien'))
+        ev = self.evaluar(*dos_patrones)  # 1 aviso + falta pantalón y calzado
+        self.assertEqual((ev['puntaje'], ev['nivel']), (55, 'mejorable'))
+        self.assertEqual(len(ev['faltantes']), 2)
+
+    def test_niveles_segun_el_puntaje(self):
+        nivel = lambda *p: self.js('evaluarOutfit(D.e).nivel', e=list(p))
+        tres_capas = [_prenda('capa', 'A'), _prenda('capa', 'B')]  # 1 aviso: varias capas
+        self.assertEqual(nivel(*self.completo(), *tres_capas), 'bien')
+        dos_sueteres_y_capas = tres_capas + [_prenda('sueter', 'S1'), _prenda('sueter', 'S2')]  # 2 avisos
+        self.assertEqual(nivel(*self.completo(), *dos_sueteres_y_capas), 'mejorable')
+        muchos = dos_sueteres_y_capas + [_prenda('sudadera', 'H1'), _prenda('sudadera', 'H2')]  # 3 avisos
+        self.assertEqual(nivel(*self.completo(), *muchos), 'mal')
+
+    def test_el_puntaje_nunca_baja_de_cero(self):
+        self.assertEqual(self.js('puntajeDeAvisos(10, 5)'), 0)
+
+    def test_incompleto_sin_choques(self):
+        ev = self.evaluar(_prenda('playera', 'Playera blanca', '#f2f2f2'))
+        self.assertEqual((ev['puntaje'], ev['nivel']), (80, 'incompleto'))
+        self.assertIn('falta completar', ev['veredicto'])
+
+    def test_acierto_neutros_equilibran_el_color_fuerte(self):
+        ev = self.evaluar(*self.completo(), _prenda('sudadera', 'Hoodie rojo', '#d01c28'))
+        self.assertIn('Los neutros (Pantalón negro y Tenis blancos) equilibran el rojo de Hoodie rojo.', ev['aciertos'])
+
+    def test_acierto_paleta_de_neutros_y_tierra(self):
+        ev = self.evaluar(*self.completo(), _prenda('playera', 'Playera café', '#6b4a30'))
+        self.assertIn('Paleta de neutros y tonos tierra: combina fácil y no cansa.', ev['aciertos'])
+
+    def test_acierto_un_solo_estampado(self):
+        ev = self.evaluar(*self.completo(), _prenda('camisa', 'Camisa a cuadros', estampado='cuadros'))
+        self.assertTrue(any(a.startswith('Solo Camisa a cuadros tiene estampado (cuadros)') for a in ev['aciertos']))
+
+    def test_acierto_formalidad_parecida_y_su_ausencia(self):
+        ev = self.evaluar(*self.completo(), _prenda('playera', 'Playera blanca'))
+        self.assertTrue(any('formalidad parecido' in a for a in ev['aciertos']))
+        ev = self.evaluar(_prenda('pantalon', 'P'), _prenda('calzado', 'Derby', formalidad='smart'),
+                          _prenda('sudadera', 'Hoodie', formalidad='deportivo'))
+        self.assertFalse(any('formalidad parecido' in a for a in ev['aciertos']))
+
+    def test_acierto_buen_contraste_con_el_pantalon(self):
+        ev = self.evaluar(*self.completo(), _prenda('playera', 'Playera blanca', '#f2f2f2'))
+        self.assertIn('Hay buen contraste entre Playera blanca y Pantalón negro.', ev['aciertos'])
+        ev = self.evaluar(*self.completo(), _prenda('playera', 'Playera gris', '#2a2a2a'))
+        self.assertFalse(any('contraste' in a for a in ev['aciertos']))
+
+    def test_no_hay_mas_de_cuatro_aciertos_ni_sin_colores_falla(self):
+        ev = self.evaluar(*self.completo(), _prenda('camisa', 'Camisa a cuadros', '#f2f2f2', estampado='cuadros'),
+                          _prenda('sudadera', 'Hoodie rojo', '#d01c28'))
+        self.assertLessEqual(len(ev['aciertos']), 4)
+        self.assertEqual(self.evaluar(_prenda('playera', 'Sin color'))['aciertos'], [])
+
+    def test_los_avisos_y_las_sugerencias_usan_la_misma_nota(self):
+        elegidas = [_prenda('sudadera', 'Hoodie gris', '#808080', formalidad='deportivo')]
+        r = self.js("sugerirPrendas(D.e, D.c, 'calzado')[0].puntaje", e=elegidas,
+                    c=[_prenda('calzado', 'Derby negros', '#1a1a1a', formalidad='smart')])
+        self.assertEqual(r, self.js('puntajeDeAvisos(1, 0)'))

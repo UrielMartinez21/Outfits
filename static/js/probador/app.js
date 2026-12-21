@@ -112,6 +112,7 @@ function refresh() {
   updateCounters();
   renderChips();
   draw();
+  renderPuntaje();
   renderAvisos();
   renderSugerencias();
 }
@@ -143,6 +144,43 @@ function renderAvisos() {
   });
 }
 
+// Nota del outfit (0 a 100) con una explicación de lo que funciona.
+function renderPuntaje() {
+  const el = $('puntaje');
+  el.innerHTML = '';
+  el.className = '';
+  const list = chosen();
+  if (!list.length) return;
+  const ev = evaluarOutfit(list);
+  el.className = 'nivel-' + ev.nivel;
+  const nota = document.createElement('div');
+  nota.className = 'nota';
+  const num = document.createElement('b');
+  num.textContent = ev.puntaje;
+  const de = document.createElement('small');
+  de.textContent = 'de 100';
+  const barra = document.createElement('div');
+  barra.className = 'barra';
+  const relleno = document.createElement('i');
+  relleno.style.width = ev.puntaje + '%';
+  barra.appendChild(relleno);
+  nota.append(num, de, barra);
+  const texto = document.createElement('div');
+  texto.className = 'explicacion';
+  const v = document.createElement('strong');
+  v.textContent = ev.veredicto;
+  texto.appendChild(v);
+  if (ev.aciertos.length) {
+    const ul = document.createElement('ul');
+    ev.aciertos.forEach(t => {
+      const li = document.createElement('li');
+      li.textContent = t;
+      ul.appendChild(li);
+    });
+    texto.appendChild(ul);
+  }
+  el.append(nota, texto);
+}
 // «Completa tu outfit»: prendas que faltan, ordenadas de la que mejor combina a la que peor.
 function renderSugerencias() {
   const el = $('sugerencias');
