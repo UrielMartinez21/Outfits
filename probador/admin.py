@@ -5,8 +5,8 @@ from .models import Clima, Ocasion, Outfit, Prenda
 
 @admin.register(Prenda)
 class PrendaAdmin(admin.ModelAdmin):
-    list_display = ('nombre', 'categoria', 'slug', 'creada')
-    list_filter = ('categoria',)
+    list_display = ('nombre', 'categoria', 'formalidad', 'estampado', 'abrigo', 'creada')
+    list_filter = ('categoria', 'formalidad', 'estampado', 'abrigo')
     search_fields = ('nombre', 'slug')
     prepopulated_fields = {'slug': ('nombre',)}
 

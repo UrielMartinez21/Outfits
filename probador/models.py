@@ -15,6 +15,27 @@ class Categoria(models.TextChoices):
     CALZADO = 'calzado', 'Calzado'
 
 
+class Formalidad(models.TextChoices):
+    DEPORTIVO = 'deportivo', 'Deportivo'
+    CASUAL = 'casual', 'Casual'
+    SMART = 'smart', 'Smart casual'
+    FORMAL = 'formal', 'Formal'
+
+
+class Estampado(models.TextChoices):
+    LISO = 'liso', 'Liso'
+    RAYAS = 'rayas', 'Rayas'
+    CUADROS = 'cuadros', 'Cuadros'
+    BLOQUES = 'bloques', 'Bloques o geométrico'
+    DIBUJO = 'dibujo', 'Dibujo o logo'
+
+
+class Abrigo(models.TextChoices):
+    LIGERA = 'ligera', 'Ligera'
+    MEDIA = 'media', 'Media'
+    GRUESA = 'gruesa', 'Gruesa'
+
+
 # Carpeta dentro de media/prendas/ para cada categoría.
 CARPETAS = {
     Categoria.CAPA: 'chaquetas',
@@ -44,6 +65,12 @@ class Prenda(models.Model):
     modificada = models.DateTimeField(default=timezone.now, editable=False)
     # Colores dominantes de la foto: [{'hex': '#1f2a44', 'peso': 0.6}, ...]. Ver colores.py.
     colores = models.JSONField(default=list, blank=True, editable=False)
+    # Color elegido por el usuario (#rrggbb). Si está vacío se usa el detectado en la foto.
+    color_manual = models.CharField('color de la prenda', max_length=7, blank=True, default='')
+    # Datos que usan las reglas de combinación (avisos.js). Se sugieren al subir la prenda.
+    formalidad = models.CharField(max_length=20, choices=Formalidad.choices, default=Formalidad.CASUAL)
+    estampado = models.CharField(max_length=20, choices=Estampado.choices, default=Estampado.LISO)
+    abrigo = models.CharField('nivel de abrigo', max_length=20, choices=Abrigo.choices, default=Abrigo.MEDIA)
 
     class Meta:
         ordering = ['nombre']
@@ -65,6 +92,18 @@ class Prenda(models.Model):
             self.colores = colores_dominantes(self.imagen)
         super().save(*args, **kwargs)
         self._imagen_cargada = self.imagen.name
+
+    @property
+    def color_principal(self):
+        """Clasificación del color dominante ({'tono', 'familia', 'fuerte', 'hex'}) o None."""
+        from .colores import clasificar_color, hex_principal
+        hex_ = hex_principal(self)
+        return clasificar_color(hex_) if hex_ else None
+
+    @property
+    def color_detectado(self):
+        """Color dominante calculado de la foto (#rrggbb) o None."""
+        return self.colores[0]['hex'] if self.colores else None
 
     @property
     def url_imagen(self):

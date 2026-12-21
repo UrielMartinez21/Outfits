@@ -1,4 +1,6 @@
 """Colores dominantes de las fotos de prendas y paleta de un outfit."""
+import colorsys
+
 from PIL import Image, ImageOps
 
 # Distancia RGB por debajo de la cual dos colores se consideran el mismo en la paleta.
@@ -60,6 +62,65 @@ def _parecidos(a, b):
     return sum((x - y) ** 2 for x, y in zip(_rgb(a), _rgb(b))) ** .5 < DISTANCIA_MISMO_COLOR
 
 
+def clasificar_color(hex_):
+    """Describe un color para las reglas de combinación.
+    Devuelve {'hex', 'tono', 'familia', 'fuerte'}. La familia es 'neutro' (negro, blanco, gris,
+    marino), 'tierra' (café, beige, camel, crema) o 'color'. 'fuerte' marca los colores vivos
+    que llaman la atención y no conviene repetir en un outfit.
+    """
+    r, g, b = (v / 255 for v in _rgb(hex_))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    h *= 360
+    if l < .2 and s < .3:
+        tono, familia = 'negro', 'neutro'
+    elif l > .8 and s < .25:
+        tono, familia = 'blanco', 'neutro'
+    elif s < .15:
+        tono, familia = 'gris', 'neutro'
+    elif 200 <= h < 260 and l < .25:
+        tono, familia = 'marino', 'neutro'
+    elif 10 <= h < 55 and s < .55:
+        tono, familia = 'tierra', 'tierra'
+    else:
+        familia = 'color'
+        if h < 10 or h >= 340:
+            tono = 'rojo'
+        elif h < 40:
+            tono = 'naranja'
+        elif h < 70:
+            tono = 'amarillo'
+        elif h < 170:
+            tono = 'verde'
+        elif h < 250:
+            tono = 'azul'
+        elif h < 290:
+            tono = 'morado'
+        else:
+            tono = 'rosa'
+    fuerte = familia == 'color' and s >= .4 and .2 <= l <= .7
+    return {'hex': hex_, 'tono': tono, 'familia': familia, 'fuerte': fuerte}
+
+
+# Colores con nombre para que el usuario corrija el color de una prenda sin saber de color.
+# Cada uno se clasifica con clasificar_color como indica el nombre (lo comprueban las pruebas).
+PALETA_ROPA = [
+    ('Negro', '#1c1c1e'), ('Gris oscuro', '#4a4a4d'), ('Gris', '#8e8e93'), ('Blanco', '#f5f5f2'),
+    ('Azul marino', '#1b2a4a'), ('Azul rey', '#2f5fd0'), ('Azul claro', '#5b7fa8'), ('Verde', '#2e8b3a'),
+    ('Verde olivo', '#5f6b3a'), ('Café', '#6b4a30'), ('Camel', '#b08a5e'), ('Beige', '#d8c8a8'),
+    ('Crema', '#eadfc4'), ('Rojo', '#c0242f'), ('Vino', '#74404c'), ('Naranja', '#e07a1f'),
+    ('Amarillo', '#e8c52a'), ('Morado', '#6a3fa0'), ('Rosa', '#e58fb0'),
+]
+
+
+def hex_principal(prenda):
+    """Color con el que se evalúa la prenda: el que eligió el usuario o, si no, el detectado en la foto."""
+    manual = getattr(prenda, 'color_manual', '')
+    if manual:
+        return manual
+    colores = getattr(prenda, 'colores', None)
+    return colores[0]['hex'] if colores else None
+
+
 def paleta_outfit(prendas):
     """Color principal de cada prenda (en el orden recibido), sin repetir colores casi iguales.
 
@@ -67,9 +128,9 @@ def paleta_outfit(prendas):
     """
     paleta = []
     for p in prendas:
-        if not p.colores:
+        color = hex_principal(p)
+        if not color:
             continue
-        color = p.colores[0]['hex']
         igual = next((c for c in paleta if _parecidos(c['hex'], color)), None)
         if igual:
             igual['prendas'].append(p.nombre)

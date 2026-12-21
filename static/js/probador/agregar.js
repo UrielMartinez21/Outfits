@@ -20,7 +20,7 @@ async function loadFile(f, inicial = false) {
   if (inicial) for (let i = 0, p = 3; i < mask.length; i++, p += 4) if (orig.data[p] < 255) { mask[i] = orig.data[p]; cut = true; } // conserva la transparencia de la prenda guardada
   S = { w, h, orig, mask, undo: [], e: E0(), erode: 0, feather: 0, cut };
   lasso = []; cv.width = w; cv.height = h; cv.style.display = 'block'; $('empty').style.display = 'none';
-  if (!EDIT) $('fname').value = (f.name || 'prenda').replace(/\.[^.]+$/, '');
+  if (!EDIT) { $('fname').value = (f.name || 'prenda').replace(/\.[^.]+$/, ''); pedirSugerencia(); }
   ['btnEnh', 'btnNoEnh', 'btnReset'].forEach(id => $(id).disabled = false); $('btnUndo').disabled = true;
   $('previa').hidden = false; abrirPaso('paso1');
   syncSliders(); schedule(); actualizarGuardar(); if (inicial) sinGuardar = false; // abrir una prenda guardada no es un cambio
@@ -204,6 +204,8 @@ async function enviar(blob, filename, nombre, categoria, reemplazar) {
   const fd = new FormData();
   fd.append('imagen', blob, filename);
   if (!EDIT) { fd.append('nombre', nombre); fd.append('categoria', categoria); }
+  ATRIBUTOS.forEach(s => fd.append(s.dataset.atributo, s.value));
+  fd.append('color_manual', $('fColorManual').value);
   if (reemplazar) fd.append('reemplazar', '1');
   const r = await fetch(location.pathname, { method: 'POST', body: fd, headers: { 'X-CSRFToken': csrfToken() } });
   let data = {}; try { data = await r.json(); } catch (e) {}
@@ -257,6 +259,44 @@ if (!EDIT) {
 }
 actualizarGuardar();
 
+/* ---------- Datos para combinar: formalidad, estampado y abrigo ---------- */
+const ATRIBUTOS = [...document.querySelectorAll('select[data-atributo]')];
+// Cambiar un dato a mano cuenta como cambio pendiente y detiene la sugerencia automática de ese dato.
+ATRIBUTOS.forEach(s => s.addEventListener('change', () => { s.dataset.manual = '1'; sinGuardar = true; }));
+/* Color de la prenda: '' = automático (el de la foto) o un #rrggbb elegido. */
+const TONOS = [...document.querySelectorAll('#tonos .tono')];
+function marcarColor() {
+  const v = $('fColorManual').value;
+  TONOS.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hex === v)));
+  if (v) $('fColorOtro').value = v;
+}
+function elegirColor(hex) {
+  $('fColorManual').value = hex;
+  marcarColor();
+  sinGuardar = true;
+}
+TONOS.forEach(b => b.addEventListener('click', () => elegirColor(b.dataset.hex)));
+$('fColorOtro').addEventListener('input', e => elegirColor(e.target.value));
+marcarColor();
+const SUGERIR_EL = document.getElementById('sugerir');
+let sugerirTimer = 0;
+function pedirSugerencia() {
+  clearTimeout(sugerirTimer);
+  sugerirTimer = setTimeout(async () => {
+    const nombre = $('fname').value.trim(), cat = $('catSel').value;
+    if (!nombre && !cat) return;
+    try {
+      const r = await fetch(SUGERIR_EL.dataset.url + '?' + new URLSearchParams({ nombre, categoria: cat }));
+      if (!r.ok) return;
+      const sug = await r.json();
+      ATRIBUTOS.forEach(s => { if (!s.dataset.manual && sug[s.dataset.atributo]) s.value = sug[s.dataset.atributo]; });
+    } catch (e) { /* sin sugerencia: quedan los valores actuales */ }
+  }, 300);
+}
+if (SUGERIR_EL) {
+  $('fname').addEventListener('input', pedirSugerencia);
+  $('catSel').addEventListener('change', pedirSugerencia);
+}
 /* ---------- Pasos plegables: solo uno abierto a la vez ---------- */
 const PASOS = [...document.querySelectorAll('details.paso')];
 function abrirPaso(id) {
@@ -324,6 +364,8 @@ function coloresAprox(img) {
   return elegidos.map(c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''));
 }
 function pintarColores(colores) {
+  // En modo edición la muestra «Automático» es el color que ya calculó el servidor.
+  if (!EDIT && colores[0]) $('tonoAuto').style.setProperty('--color', colores[0]);
   const ul = $('previaColores');
   ul.innerHTML = '';
   colores.forEach(hex => {

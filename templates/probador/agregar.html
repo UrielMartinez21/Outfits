@@ -80,6 +80,36 @@
         </select>
       </label>
       <label class="chk"><input type="checkbox" id="trim" checked> Recortar al contorno de la prenda</label>
+      <button type="button" class="sec siguiente" data-abrir="paso4">Siguiente: datos para combinar &rarr;</button>
+    </details>
+    <details class="card paso" id="paso4">
+      <summary><h2><b>4</b>Datos para combinar</h2></summary>
+      <p class="note">Con estos datos el probador avisa si una prenda choca con otra. {% if not prenda %}Se sugieren seg&uacute;n el nombre y la categor&iacute;a; c&aacute;mbialos si no coinciden.{% else %}Corrige lo que no coincida con la prenda.{% endif %}</p>
+      <div class="fld color-sel">
+        <span class="etiqueta">Color de la prenda</span>
+        <p class="note">&ldquo;Autom&aacute;tico&rdquo; usa el color de la foto. Si sale gris&aacute;ceo por la luz, elige el color real.</p>
+        <input type="hidden" id="fColorManual" value="{{ color_manual }}">
+        <div class="tonos" id="tonos" role="group" aria-label="Color de la prenda">
+          <button type="button" class="tono auto" data-hex="" aria-pressed="false"><i id="tonoAuto"{% if color_detectado %} style="--color:{{ color_detectado }}"{% endif %}></i>Autom&aacute;tico</button>
+          {% for nombre, hex in paleta_ropa %}<button type="button" class="tono" data-hex="{{ hex }}" aria-pressed="false"><i style="--color:{{ hex }}"></i>{{ nombre }}</button>{% endfor %}
+        </div>
+        <label class="otro">Otro color <input type="color" id="fColorOtro" value="{{ color_manual|default:'#808080' }}"></label>
+      </div>
+      <label class="fld">Formalidad
+        <select id="fFormalidad" data-atributo="formalidad">
+          {% for valor, etiqueta in formalidades %}<option value="{{ valor }}"{% if valor == actual.formalidad %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="fld">Estampado
+        <select id="fEstampado" data-atributo="estampado">
+          {% for valor, etiqueta in estampados %}<option value="{{ valor }}"{% if valor == actual.estampado %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="fld">Nivel de abrigo
+        <select id="fAbrigo" data-atributo="abrigo">
+          {% for valor, etiqueta in abrigos %}<option value="{{ valor }}"{% if valor == actual.abrigo %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </label>
       <p class="note">Cuando est&eacute; lista, completa los datos de arriba y pulsa &laquo;{% if prenda %}Guardar cambios{% else %}Guardar prenda{% endif %}&raquo;.</p>
     </details>
   </aside>
@@ -122,7 +152,7 @@
     </div>
   </main>
 </div>
-<div id="status" role="status" aria-live="polite">{% if prenda %}Cargando la prenda...{% else %}Sube una imagen para empezar.{% endif %}</div>{% if editar %}{{ editar|json_script:"editar" }}{% endif %}
+<div id="status" role="status" aria-live="polite">{% if prenda %}Cargando la prenda...{% else %}Sube una imagen para empezar.{% endif %}</div>{% if editar %}{{ editar|json_script:"editar" }}{% endif %}{% if sugerir_url %}<div id="sugerir" data-url="{{ sugerir_url }}" hidden></div>{% endif %}
 {% endblock %}
 {% block js %}
 <script src="{% static_v 'js/probador/agregar.js' %}"></script>

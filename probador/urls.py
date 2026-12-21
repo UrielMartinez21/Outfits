@@ -9,6 +9,7 @@ urlpatterns = [
     path('probador/', views.index, name='index'),
     path('agregar/', views.agregar, name='agregar'),
     path('prendas/', views.prendas, name='prendas'),
+    path('prendas/sugerir/', views.sugerir_atributos_prenda, name='sugerir_atributos'),
     path('prendas/<slug:slug>/editar/', views.editar_prenda, name='editar_prenda'),
     path('prendas/<slug:slug>/eliminar/', views.eliminar_prenda, name='eliminar_prenda'),
     path('outfits/', views.outfits, name='outfits'),

@@ -7,9 +7,10 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .colores import paleta_outfit
-from .forms import EtiquetaForm, OutfitForm, PrendaForm, PrendaImagenForm, slug_de
-from .models import CATEGORIAS_UNICAS, Categoria, Clima, Ocasion, Outfit, Prenda
+from .colores import PALETA_ROPA, paleta_outfit
+from .atributos import es_mezclilla, sugerir_atributos
+from .forms import ATRIBUTOS, EtiquetaForm, OutfitForm, PrendaForm, PrendaImagenForm, slug_de
+from .models import CATEGORIAS_UNICAS, Abrigo, Categoria, Clima, Estampado, Formalidad, Ocasion, Outfit, Prenda
 
 
 def opciones(modelo):
@@ -40,7 +41,12 @@ def _contexto_probador(outfit=None):
             for c in Categoria
         ],
         'items': [
-            {'id': p.slug, 'cat': p.categoria, 'name': p.nombre, 'img': p.url_imagen}
+            {
+                'id': p.slug, 'cat': p.categoria, 'name': p.nombre, 'img': p.url_imagen,
+                # Datos para las reglas de combinación (avisos.js).
+                'color': p.color_principal, 'formalidad': p.formalidad, 'estampado': p.estampado,
+                'abrigo': p.abrigo, 'denim': es_mezclilla(p.nombre),
+            }
             for p in Prenda.objects.all()
         ],
         'guardar_url': reverse('probador:guardar_outfit'),
@@ -63,6 +69,15 @@ def _contexto_probador(outfit=None):
     }
 
 
+def _opciones_atributos():
+    return {
+        'formalidades': Formalidad.choices,
+        'estampados': Estampado.choices,
+        'abrigos': Abrigo.choices,
+        'paleta_ropa': PALETA_ROPA,
+    }
+
+
 def index(request):
     return render(request, 'probador/index.html', _contexto_probador())
 
@@ -70,7 +85,12 @@ def index(request):
 @require_http_methods(['GET', 'POST'])
 def agregar(request):
     if request.method == 'GET':
-        return render(request, 'probador/agregar.html', {'categorias': Categoria.choices})
+        return render(request, 'probador/agregar.html', {
+            'categorias': Categoria.choices,
+            'sugerir_url': reverse('probador:sugerir_atributos'),
+            **_opciones_atributos(),
+            'actual': sugerir_atributos('', ''),
+        })
 
     form = PrendaForm(request.POST, request.FILES)
     if not form.is_valid():
@@ -91,9 +111,18 @@ def agregar(request):
         prenda.nombre = form.cleaned_data['nombre']
         prenda.categoria = form.cleaned_data['categoria']
         prenda.imagen = form.cleaned_data['imagen']
+        # Al reemplazar, lo que el usuario no mandó se conserva.
+        for campo in ATRIBUTOS:
+            if form.cleaned_data[campo]:
+                setattr(prenda, campo, form.cleaned_data[campo])
+        if 'color_manual' in request.POST:
+            prenda.color_manual = form.cleaned_data['color_manual']
     else:
         prenda = form.save(commit=False)
         prenda.slug = slug
+        sugeridos = sugerir_atributos(prenda.nombre, prenda.categoria)
+        for campo in ATRIBUTOS:
+            setattr(prenda, campo, form.cleaned_data[campo] or sugeridos[campo])
     prenda.save()
     return JsonResponse({'ok': True, 'slug': prenda.slug, 'url': prenda.imagen.url})
 
@@ -205,6 +234,10 @@ def editar_prenda(request, slug):
             'categorias': Categoria.choices,
             'prenda': prenda,
             'editar': editar,
+            **_opciones_atributos(),
+            'actual': {campo: getattr(prenda, campo) for campo in ATRIBUTOS},
+            'color_manual': prenda.color_manual,
+            'color_detectado': prenda.color_detectado or '',
         })
     form = PrendaImagenForm(request.POST, request.FILES)
     if not form.is_valid():
@@ -212,9 +245,22 @@ def editar_prenda(request, slug):
         return JsonResponse({'ok': False, 'error': errores}, status=400)
     prenda.imagen.delete(save=False)  # evita que el almacenamiento renombre el archivo nuevo
     prenda.imagen = form.cleaned_data['imagen']
+    for campo in ATRIBUTOS:
+        if form.cleaned_data[campo]:
+            setattr(prenda, campo, form.cleaned_data[campo])
+    if 'color_manual' in request.POST:  # '' vuelve al color detectado
+        prenda.color_manual = form.cleaned_data['color_manual']
     prenda.save()
     messages.success(request, f'Se guardaron los cambios de «{prenda.nombre}».')
     return JsonResponse({'ok': True, 'slug': prenda.slug, 'url': prenda.url_imagen})
+
+
+def sugerir_atributos_prenda(request):
+    """Sugerencia de formalidad, estampado y abrigo para el formulario de agregar."""
+    categoria = request.GET.get('categoria', '')
+    if categoria not in Categoria.values:
+        categoria = ''
+    return JsonResponse(sugerir_atributos(request.GET.get('nombre', '')[:120], categoria))
 
 
 @require_POST

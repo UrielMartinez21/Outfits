@@ -1,9 +1,21 @@
+import re
+
 from django import forms
 from django.utils.text import slugify
 
-from .models import Clima, Ocasion, Outfit, Prenda
+from .models import Abrigo, Clima, Estampado, Formalidad, Ocasion, Outfit, Prenda
 
 MAX_BYTES = 10 * 1024 * 1024
+COLOR_HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
+ATRIBUTOS = ('formalidad', 'estampado', 'abrigo')
+
+
+def _limpiar_color(valor):
+    """'' (usar el detectado) o '#rrggbb' en minúsculas."""
+    valor = (valor or '').strip()
+    if valor and not COLOR_HEX.match(valor):
+        raise forms.ValidationError('El color debe tener la forma #rrggbb.')
+    return valor.lower()
 
 
 def slug_de(nombre):
@@ -14,7 +26,13 @@ def slug_de(nombre):
 class PrendaForm(forms.ModelForm):
     class Meta:
         model = Prenda
-        fields = ['nombre', 'categoria', 'imagen']
+        fields = ['nombre', 'categoria', 'imagen', 'formalidad', 'estampado', 'abrigo', 'color_manual']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Si no llegan, la vista usa la sugerencia automática según el nombre y la categoría.
+        for campo in ATRIBUTOS:
+            self.fields[campo].required = False
 
     def clean_nombre(self):
         nombre = self.cleaned_data['nombre'].strip()
@@ -27,6 +45,10 @@ class PrendaForm(forms.ModelForm):
         if imagen.size > MAX_BYTES:
             raise forms.ValidationError('La imagen pesa más de 10 MB.')
         return imagen
+
+    def clean_color_manual(self):
+        return _limpiar_color(self.cleaned_data.get('color_manual'))
+
 
 class OutfitForm(forms.ModelForm):
     # Se reciben por slug (p. ej. 'citas'), igual que en los filtros de la galería.
@@ -46,6 +68,13 @@ class OutfitForm(forms.ModelForm):
 
 class PrendaImagenForm(forms.Form):
     imagen = forms.ImageField()
+    formalidad = forms.ChoiceField(choices=Formalidad.choices, required=False)
+    estampado = forms.ChoiceField(choices=Estampado.choices, required=False)
+    abrigo = forms.ChoiceField(choices=Abrigo.choices, required=False)
+    color_manual = forms.CharField(required=False)
+
+    def clean_color_manual(self):
+        return _limpiar_color(self.cleaned_data.get('color_manual'))
 
     def clean_imagen(self):
         imagen = self.cleaned_data['imagen']

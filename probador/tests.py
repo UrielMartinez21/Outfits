@@ -498,7 +498,7 @@ class ProbadorTests(TestCase):
         html = r.content.decode()
         for fragmento in ('id="datos"', 'id="fname"', 'id="catSel"', 'id="btnUp"', 'id="btnSave"', 'id="previa"', 'id="previaColores"'):
             self.assertIn(fragmento, html)
-        self.assertEqual(html.count('class="card paso"'), 3)
+        self.assertEqual(html.count('class="card paso"'), 4)
         self.assertIn('id="paso1" open', html)
         self.assertNotIn('id="top"', html)  # ya no hay segundo encabezado
         self.assertNotIn('class="savebar"', html)

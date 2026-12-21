@@ -113,6 +113,7 @@ function refresh() {
   renderChips();
   draw();
   renderAvisos();
+  renderSugerencias();
 }
 
 function draw() {
@@ -142,6 +143,44 @@ function renderAvisos() {
   });
 }
 
+// «Completa tu outfit»: prendas que faltan, ordenadas de la que mejor combina a la que peor.
+function renderSugerencias() {
+  const el = $('sugerencias');
+  el.innerHTML = '';
+  sugerirParaCompletar(chosen(), ITEMS).forEach(({ cat, opciones }) => {
+    const c = CATS.find(x => x.id === cat);
+    const grupo = document.createElement('div');
+    grupo.className = 'sug-grupo';
+    const h = document.createElement('h3');
+    h.textContent = cat === 'capa' ? 'Añade una capa (opcional)' : 'Elige ' + (cat === 'pantalon' ? 'un pantalón' : 'el calzado');
+    const fila = document.createElement('div');
+    fila.className = 'sug-fila';
+    opciones.forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sug-card ' + (o.avisos.length ? 'con-avisos' : 'combina');
+      b.title = o.motivo;
+      const img = document.createElement('img');
+      img.src = o.item.img;
+      img.alt = '';
+      img.loading = 'lazy';
+      const nombre = document.createElement('span');
+      nombre.className = 'sug-nombre';
+      nombre.textContent = o.item.name;
+      const nota = document.createElement('span');
+      nota.className = 'sug-nota';
+      nota.textContent = o.avisos.length ? o.avisos.length + (o.avisos.length === 1 ? ' aviso' : ' avisos') : 'Combina bien';
+      const motivo = document.createElement('span');
+      motivo.className = 'sug-motivo';
+      motivo.textContent = o.motivo;
+      b.append(img, nombre, nota, motivo);
+      b.onclick = () => toggle(o.item, c);
+      fila.appendChild(b);
+    });
+    grupo.append(h, fila);
+    el.appendChild(grupo);
+  });
+}
 function csrfToken() { return document.querySelector('[name=csrfmiddlewaretoken]').value; }
 function canvasBlob(cv) {
   return new Promise(resolve => cv.toBlob(resolve, 'image/jpeg', 0.92));
