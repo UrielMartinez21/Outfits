@@ -22,7 +22,8 @@ async function loadFile(f, inicial = false) {
   lasso = []; cv.width = w; cv.height = h; cv.style.display = 'block'; $('empty').style.display = 'none';
   if (!EDIT) $('fname').value = (f.name || 'prenda').replace(/\.[^.]+$/, '');
   ['btnEnh', 'btnNoEnh', 'btnSave', 'btnReset'].forEach(id => $(id).disabled = false); $('btnUndo').disabled = true;
-  syncSliders(); schedule(); status(EDIT ? 'Prenda cargada. Retoca el recorte o aplica mejoras y guarda los cambios.' : 'Imagen cargada (' + w + 'x' + h + '). Recorta la prenda con el lazo.');
+  syncSliders(); schedule(); if (inicial) sinGuardar = false; // abrir una prenda guardada no es un cambio
+  status(EDIT ? 'Prenda cargada. Retoca el recorte o aplica mejoras y guarda los cambios.' : 'Imagen cargada (' + w + 'x' + h + '). Recorta la prenda con el lazo.');
 }
 if (!EDIT) {
   $('btnUp').onclick = () => $('file').click();
@@ -39,7 +40,7 @@ window.addEventListener('paste', e => { const it = [...(e.clipboardData?.files |
 const SL = [['bright', 'vBright', 'e'], ['contrast', 'vContrast', 'e'], ['sat', 'vSat', 'e'], ['shadow', 'vShadow', 'e'], ['sharp', 'vSharp', 'e'], ['erode', 'vErode', 's'], ['feather', 'vFeather', 's']];
 SL.forEach(([k, v, w]) => { $(k).oninput = () => { if (!S) return; (w === 'e' ? S.e : S)[k] = +$(k).value; $(v).textContent = $(k).value; schedule(); }; });
 function syncSliders() { SL.forEach(([k, v, w]) => { const val = (w === 'e' ? S.e : S)[k]; $(k).value = val; $(v).textContent = val; }); }
-$('showOrig').onchange = schedule;
+$('showOrig').onchange = () => { const antes = sinGuardar; schedule(); sinGuardar = antes; }; // solo cambia la vista
 $('tol').oninput = () => $('vTol').textContent = $('tol').value;
 $('brush').oninput = () => $('vBrush').textContent = $('brush').value;
 $('btnNoEnh').onclick = () => { if (!S) return; S.e = E0(); syncSliders(); schedule(); status('Mejora quitada.'); };
@@ -104,7 +105,10 @@ function sharpen(d, w, h, amt) {
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const p = (y * w + x) * 4;
     for (let k = 0; k < 3; k++) { const bl = (c[p + k - 4 - w * 4] + c[p + k - w * 4] + c[p + k + 4 - w * 4] + c[p + k - 4] + c[p + k] + c[p + k + 4] + c[p + k - 4 + w * 4] + c[p + k + w * 4] + c[p + k + 4 + w * 4]) / 9; d[p + k] = c[p + k] + amt * (c[p + k] - bl); } }
 }
-function schedule() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+// Cualquier cambio en la imagen pasa por schedule(), así que aquí se marca como pendiente de guardar.
+let sinGuardar = false;
+const permitirSalida = avisarAlSalir(() => sinGuardar);
+function schedule() { sinGuardar = !!S; if (raf) return; raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
 function draw() {
   if (!S) return;
   ctx.putImageData($('showOrig').checked ? S.orig : render(true), 0, 0);
@@ -213,14 +217,16 @@ $('btnSave').onclick = async () => {
   }
   const png = $('fmt').value === 'png', filename = 'prenda' + (png ? '.png' : '.jpg');
   const blob = await new Promise(r => buildExport().toBlob(r, png ? 'image/png' : 'image/jpeg', 0.93));
-  $('btnSave').disabled = true; status('Guardando...');
+  cargando($('btnSave'), true); status('Guardando...');
   try {
     let res = await enviar(blob, filename, nombre, cat, false);
     if (res.status === 409 && confirm(res.data.error + ' \u00bfReemplazarla?')) res = await enviar(blob, filename, nombre, cat, true);
-    if (res.data.ok && EDIT) { status('Cambios guardados. Volviendo a Mis prendas...'); location.href = EDIT.volver; return; }
+    if (res.data.ok) sinGuardar = false;
+    if (res.data.ok && EDIT) { status('Cambios guardados. Volviendo a Mis prendas...'); permitirSalida(); location.href = EDIT.volver; return; }
     if (res.data.ok) status('Guardada (' + Math.round(blob.size / 1024) + ' KB). Ya aparece en el probador.');
     else status(res.status === 409 ? 'No se guard\u00f3.' : 'Error: ' + (res.data.error || res.status));
   } catch (e) { status('Error al guardar: ' + e.message); }
+  cargando($('btnSave'), false);
   $('btnSave').disabled = false;
 };
 /* ---------- modo edición: carga la foto guardada ---------- */

@@ -28,16 +28,19 @@ function buildPanel() {
     const h = document.createElement('h2');
     h.innerHTML = '<span></span><span class="count" data-cat="' + c.id + '">' + items.length + '</span>';
     h.firstChild.textContent = c.label;
+    h.dataset.seccion = c.id;
     catsEl.appendChild(h);
 
     const g = document.createElement('div');
     g.className = 'grid';
+    g.dataset.seccion = c.id;
     catsEl.appendChild(g);
 
     items.forEach(it => {
       const d = document.createElement('div');
       d.className = 'item';
       d.dataset.id = it.id;
+      d.dataset.busqueda = normalizar(it.name + ' ' + c.label);
       d.innerHTML = '<img src="' + it.img + '" alt="" loading="lazy" decoding="async"><span></span>';
       d.querySelector('span').textContent = it.name;
       d.tabIndex = 0;
@@ -146,7 +149,7 @@ function canvasBlob(cv) {
 // nuevo=true crea otro outfit; en modo edición, nuevo=false reemplaza el original.
 async function saveImage(nuevo = true) {
   const btn = $('btnSave');
-  btn.disabled = true;
+  cargando(btn, true);
   try {
     // Redibuja y comprueba el lienzo antes de subirlo: si el dibujo falla, el canvas
     // se queda en su tamaño por defecto (300x150, transparente) y se guardaría negro.
@@ -169,7 +172,7 @@ async function saveImage(nuevo = true) {
     let data = {};
     try { data = await r.json(); } catch (e) {}
     if (!r.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar el outfit.');
-    if (EDIT) { location.href = EDIT.volver; return; } // el aviso se muestra en Mis outfits
+    if (EDIT) { permitirSalida(); location.href = EDIT.volver; return; } // el aviso se muestra en Mis outfits
     sel.clear();
     $('selOcasion').value = '';
     $('selClima').value = '';
@@ -178,6 +181,7 @@ async function saveImage(nuevo = true) {
   } catch (e) {
     toast(e.message);
   } finally {
+    cargando(btn, false);
     btn.disabled = !chosen().length;
   }
 }
@@ -188,6 +192,33 @@ $('btnCancelar').onclick = () => dlg.close();
 $('frmGuardar').onsubmit = e => { e.preventDefault(); dlg.close(); saveImage(!EDIT); };
 if (EDIT) $('btnComoNuevo').onclick = () => { dlg.close(); saveImage(true); };
 
+/* ---------- Buscador del panel ---------- */
+// Cada palabra debe aparecer en el nombre o la categoría: "camisa azul" encuentra "Camisa cuadros azul marino".
+function filtrarPrendas() {
+  const palabras = normalizar($('buscar').value).split(/\s+/).filter(Boolean);
+  let total = 0;
+  document.querySelectorAll('#cats .grid').forEach(g => {
+    let visibles = 0;
+    g.querySelectorAll('.item').forEach(d => {
+      const ok = palabras.every(p => d.dataset.busqueda.includes(p));
+      d.classList.toggle('oculto-busqueda', !ok);
+      if (ok) visibles++;
+    });
+    g.classList.toggle('oculto-busqueda', !visibles);
+    document.querySelector('#cats h2[data-seccion="' + g.dataset.seccion + '"]').classList.toggle('oculto-busqueda', !visibles);
+    total += visibles;
+  });
+  $('sinResultados').hidden = total > 0;
+}
+$('buscar').addEventListener('input', filtrarPrendas);
+$('buscar').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.value) { e.target.value = ''; filtrarPrendas(); } });
+
+/* ---------- Aviso al salir con cambios sin guardar ---------- */
+// Al crear: hay algo pendiente si elegiste prendas. Al editar: si cambiaste prendas, ocasión o clima.
+const estadoActual = () => JSON.stringify([[...sel].sort(), $('selOcasion').value, $('selClima').value]);
+let estadoInicial = null;
+const permitirSalida = avisarAlSalir(() => EDIT ? estadoActual() !== estadoInicial : sel.size > 0);
+
 buildPanel();
 // Modo edición: arranca con las prendas, ocasión y clima del outfit.
 if (EDIT) {
@@ -197,5 +228,6 @@ if (EDIT) {
   $('selOcasion').value = EDIT.ocasion;
   $('selClima').value = EDIT.clima;
   if (faltan) toast(faltan === 1 ? 'Una prenda de este outfit ya no existe.' : faltan + ' prendas de este outfit ya no existen.');
+  estadoInicial = estadoActual();
 }
 refresh();

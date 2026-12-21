@@ -57,3 +57,9 @@ body{display:flex;flex-direction:column;height:100vh}
 .aviso.oculto{opacity:0;max-height:0;margin:0;padding-top:0;padding-bottom:0}
 .aviso.error{background:#fbeae7;border-left-color:#a32a1d}
 .aviso.error::before{content:"!";background:#a32a1d}
+
+/* ---------- Botón en estado "cargando" (ver cargando() en comun.js) ---------- */
+button.cargando{cursor:progress}
+button.cargando::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:girar .7s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){button.cargando::before{animation-duration:2s}}

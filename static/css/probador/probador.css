@@ -72,3 +72,11 @@ dialog::backdrop{background:rgba(29,27,25,.45)}
 dialog h3{margin:0 0 6px;font:700 22px var(--serif)}
 .fld{display:grid;gap:5px;margin-top:14px;font-size:12.5px;font-weight:600;color:var(--muted)}
 .dlg-acciones{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+/* Buscador del panel de prendas */
+.buscar{position:relative;display:block;margin-top:4px}
+.buscar input{width:100%;padding:10px 34px 10px 36px;font:14px var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line-d);border-radius:99px}
+.buscar input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.buscar::before{content:"\1F50D";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.6;pointer-events:none}
+.buscar input::-webkit-search-cancel-button{cursor:pointer}
+.oculto-busqueda{display:none!important}
+.sin-resultados{margin:22px 2px;font-size:13px;color:var(--muted)}

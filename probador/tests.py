@@ -402,3 +402,20 @@ class ProbadorTests(TestCase):
         o = self._outfit_con_prenda()
         r = self.client.get(reverse('probador:editar_outfit', args=[o.pk]))
         self.assertContains(r, f'href="{reverse("probador:outfits")}" class="on"')
+
+    # ---------- Interacción ----------
+    def test_todas_las_pantallas_cargan_comun_js(self):
+        for url in ('/', reverse('probador:index'), reverse('probador:prendas'), reverse('probador:outfits'), reverse('probador:agregar')):
+            with self.subTest(url=url):
+                self.assertRegex(self.client.get(url).content.decode(), r'js/probador/comun\.js\?v=\d+')
+
+    def test_probador_tiene_buscador(self):
+        r = self.client.get(reverse('probador:index'))
+        self.assertContains(r, 'id="buscar"')
+        self.assertContains(r, 'id="sinResultados"')
+
+    def test_visor_tiene_flechas(self):
+        self.guardar()
+        r = self.client.get(reverse('probador:outfits'))
+        self.assertContains(r, 'id="btnVisorAnt"')
+        self.assertContains(r, 'id="btnVisorSig"')
