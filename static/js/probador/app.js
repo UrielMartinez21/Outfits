@@ -46,6 +46,10 @@ function buildPanel() {
       d.tabIndex = 0;
       d.setAttribute('role', 'button');
       d.title = it.name;
+      if (esOlvidada(it, CATALOGO.historial)) {
+        d.classList.add('olvidada');
+        d.title = it.name + ' · la usaste por última vez ' + textoHace(it.sin_usar);
+      }
       d.onclick = () => toggle(it, c);
       d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(it, c); } };
       g.appendChild(d);
@@ -113,6 +117,7 @@ function refresh() {
   renderChips();
   draw();
   renderPuntaje();
+  renderRecordatorios();
   renderAvisos();
   renderSugerencias();
 }
@@ -180,6 +185,21 @@ function renderPuntaje() {
     texto.appendChild(ul);
   }
   el.append(nota, texto);
+}
+// Rotación: avisa si el outfit se repite esta semana y recuerda prendas que llevaban tiempo sin usarse.
+function renderRecordatorios() {
+  const el = $('recordatorios');
+  el.innerHTML = '';
+  // Al editar un outfit guardado, sus propios usos no cuentan como repetición.
+  const usos = EDIT ? [] : CATALOGO.usos_recientes;
+  recordatoriosDeRotacion(chosen(), usos, CATALOGO.historial).forEach(r => {
+    const d = document.createElement('div');
+    d.className = r.tipo === 'repetido' ? 'warn' : 'ok';
+    const s = document.createElement('span');
+    s.textContent = r.texto;
+    d.appendChild(s);
+    el.appendChild(d);
+  });
 }
 // «Completa tu outfit»: prendas que faltan, ordenadas de la que mejor combina a la que peor.
 function renderSugerencias() {

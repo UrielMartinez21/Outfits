@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load static estaticos %}
+{% block title %}Mi armario{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static_v 'css/probador/outfits.css' %}"><link rel="stylesheet" href="{% static_v 'css/probador/prendas.css' %}"><link rel="stylesheet" href="{% static_v 'css/probador/armario.css' %}">{% endblock %}
+{% block body %}
+<div class="page">
+  <header class="top">
+    <h1><small>Whoami</small>Mi armario</h1>
+  </header>
+
+  <section class="bloque" aria-labelledby="hTienes">
+    <h2 id="hTienes" class="cat">Lo que tienes<small>{{ analisis.total }} prenda{{ analisis.total|pluralize }}</small></h2>
+    <div class="resumen">
+      <div class="resumen-col">
+        <h3>Por categoría</h3>
+        <ul>{% for etiqueta, n in analisis.por_categoria %}<li{% if not n %} class="cero"{% endif %}><span>{{ etiqueta }}</span><b>{{ n }}</b></li>{% endfor %}</ul>
+      </div>
+      <div class="resumen-col">
+        <h3>Formalidad</h3>
+        <ul>{% for etiqueta, n in analisis.por_formalidad %}<li{% if not n %} class="cero"{% endif %}><span>{{ etiqueta }}</span><b>{{ n }}</b></li>{% endfor %}</ul>
+      </div>
+      <div class="resumen-col">
+        <h3>Abrigo</h3>
+        <ul>{% for etiqueta, n in analisis.por_abrigo %}<li{% if not n %} class="cero"{% endif %}><span>{{ etiqueta }}</span><b>{{ n }}</b></li>{% endfor %}</ul>
+      </div>
+      <div class="resumen-col">
+        <h3>Colores</h3>
+        {% if analisis.por_tono %}<ul>{% for tono, n in analisis.por_tono %}<li><span>{{ tono|capfirst }}</span><b>{{ n }}</b></li>{% endfor %}</ul>
+        {% else %}<p class="nota">Aún no hay colores detectados.</p>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="bloque" aria-labelledby="hFalta">
+    <h2 id="hFalta" class="cat">Lo que te falta</h2>
+    {% for titulo, lista in grupos %}
+    <h3 class="nivel">{{ titulo }}</h3>
+    <ul class="huecos">
+      {% for h in lista %}
+      <li class="hueco {{ h.nivel }}"><strong>{{ h.titulo }}</strong><span>{{ h.detalle }}</span></li>
+      {% endfor %}
+    </ul>
+    {% empty %}
+    <div class="ok-armario">Tu armario está bien equilibrado: no encontramos huecos.</div>
+    {% endfor %}
+    <p class="nota">Los colores se toman de las fotos (o del color que elegiste al editar la prenda). Si una prenda está mal clasificada, corrígela en <a href="{% url 'probador:prendas' %}">Mis prendas</a>.</p>
+  </section>
+
+  <section class="bloque" aria-labelledby="hRota">
+    <h2 id="hRota" class="cat">Prendas por volver a usar</h2>
+    {% if not rotacion.historial %}
+    <div class="vacio">
+      <h3>Todavía no registras qué usas</h3>
+      <p>En <a href="{% url 'probador:outfits' %}">Mis outfits</a> pulsa «Lo usé hoy» en el outfit que lleves. Aquí verás las prendas que llevas tiempo sin sacar.</p>
+    </div>
+    {% else %}
+    {% if rotacion.olvidadas %}
+    <h3 class="nivel">Más de {{ dias_olvidada }} días sin usar</h3>
+    <div class="galeria prendas">
+      {% for p, dias, texto in rotacion.olvidadas %}
+      <figure class="card">
+        <img src="{{ p.url_imagen }}" alt="{{ p.nombre }}" loading="lazy">
+        <figcaption><span class="nombre">{{ p.nombre }}</span><span class="hace">Último uso: {{ texto }}</span></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if rotacion.nunca %}
+    <h3 class="nivel">Sin ningún uso registrado</h3>
+    <div class="galeria prendas">
+      {% for p in rotacion.nunca %}
+      <figure class="card">
+        <img src="{{ p.url_imagen }}" alt="{{ p.nombre }}" loading="lazy">
+        <figcaption><span class="nombre">{{ p.nombre }}</span></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if not rotacion.olvidadas and not rotacion.nunca %}
+    <div class="ok-armario">Estás rotando todas tus prendas.</div>
+    {% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -109,3 +109,6 @@ dialog h3{margin:0 0 6px;font:700 22px var(--serif)}
 #puntaje.nivel-mejorable{--nivel:var(--warn)}
 #puntaje.nivel-mal{--nivel:#c0392b}
 #puntaje.nivel-incompleto{--nivel:var(--muted)}
+#recordatorios{margin:0 0 12px;max-width:1400px;display:grid;gap:8px}
+#recordatorios:empty{display:none}
+.item.olvidada::before{content:"\1F552";position:absolute;top:5px;left:5px;z-index:1;width:20px;height:20px;border-radius:50%;background:rgba(255,253,249,.92);font-size:12px;line-height:20px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}

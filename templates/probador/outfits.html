@@ -59,6 +59,40 @@
         </div>
         <time datetime="{{ o.creado|date:'c' }}">{{ o.creado|date:"j M, H:i"|lower }}</time>
         {% if o.prendas_orden %}<p class="prendas-lista" title="{{ o.prendas_orden|join:' · ' }}">{{ o.prendas_orden|join:' · ' }}</p>{% else %}<p class="prendas-lista"><em>Sin prendas asociadas</em></p>{% endif %}
+        <div class="uso{% if o.repetido %} reciente{% endif %}">
+          {% if o.ultimo_uso %}
+          <p class="uso-texto">Último uso: <b>{{ o.uso_texto }}</b> · {{ o.veces_usado }} {{ o.veces_usado|pluralize:"vez,veces" }}</p>
+          {% if o.repetido %}<p class="uso-aviso">Lo usaste hace poco: déjalo descansar unos días.</p>{% endif %}
+          {% else %}
+          <p class="uso-texto">Sin usar todavía</p>
+          {% endif %}
+          <div class="uso-acciones">
+            <form method="post" action="{% url 'probador:usar_outfit' o.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="ocasion" value="{{ ocasion }}">
+              <input type="hidden" name="clima" value="{{ clima }}">
+              <button type="submit" class="sec">Lo usé hoy</button>
+            </form>
+            {% if o.ultimo_uso %}
+            <form method="post" action="{% url 'probador:deshacer_uso_outfit' o.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="ocasion" value="{{ ocasion }}">
+              <input type="hidden" name="clima" value="{{ clima }}">
+              <button type="submit" class="enlace" title="Quita el uso más reciente">Deshacer</button>
+            </form>
+            {% endif %}
+          </div>
+          <details class="uso-fecha">
+            <summary>Otro día</summary>
+            <form method="post" action="{% url 'probador:usar_outfit' o.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="ocasion" value="{{ ocasion }}">
+              <input type="hidden" name="clima" value="{{ clima }}">
+              <input type="date" name="fecha" max="{{ hoy|date:'Y-m-d' }}" required aria-label="Fecha de uso">
+              <button type="submit" class="sec">Registrar</button>
+            </form>
+          </details>
+        </div>
       </figcaption>
     </figure>
     {% endfor %}

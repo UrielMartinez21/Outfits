@@ -54,12 +54,14 @@ function sugerirPrendas(elegidas, catalogo, categoria, limite) {
         motivo: avisos.length ? avisos[0] : _motivoPositivo(item, elegidas),
         _distanciaFormalidad: medio === null || nivel === null ? 0 : Math.abs(nivel - medio),
         _familia: item.color ? ORDEN_FAMILIA[item.color.familia] : 1,
+        _sinUsar: item.sin_usar || 0,
       };
     })
     .sort((a, b) =>
       a.avisos.length - b.avisos.length ||
       a._distanciaFormalidad - b._distanciaFormalidad ||
       a._familia - b._familia ||
+      b._sinUsar - a._sinUsar ||  // rotación: primero la que lleva más tiempo sin usarse
       a.item.name.localeCompare(b.item.name))
     .slice(0, limite || MAX_SUGERENCIAS)
     .map(({ item, avisos, puntaje, motivo }) => ({ item, avisos, puntaje, motivo }));

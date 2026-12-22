@@ -1,16 +1,23 @@
+from datetime import date
+
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Max
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import urlencode
 from django.views.decorators.http import require_http_methods, require_POST
 
 from .colores import PALETA_ROPA, paleta_outfit
 from .atributos import es_mezclilla, sugerir_atributos
+from .huecos import NIVELES, analizar_armario
 from .forms import ATRIBUTOS, EtiquetaForm, OutfitForm, PrendaForm, PrendaImagenForm, slug_de
-from .models import CATEGORIAS_UNICAS, Abrigo, Categoria, Clima, Estampado, Formalidad, Ocasion, Outfit, Prenda
+from .models import CATEGORIAS_UNICAS, Abrigo, Categoria, Clima, Estampado, Formalidad, Ocasion, Outfit, Prenda, Uso
+from .uso import (
+    DIAS_OLVIDADA, DIAS_REPETIDO, dias_sin_usar, hay_historial, rotacion_de_prendas, texto_hace, usos_recientes,
+)
 
 
 def opciones(modelo):
@@ -28,6 +35,8 @@ def inicio(request):
          'texto': 'Revisa y filtra los outfits guardados.', 'dato': Outfit.objects.count(), 'unidad': 'outfit'},
         {'url': 'probador:etiquetas', 'icono': '🏷️', 'titulo': 'Ocasiones y climas',
          'texto': 'Crea, renombra o elimina las opciones para clasificar outfits.', 'dato': None},
+        {'url': 'probador:armario', 'icono': '🧺', 'titulo': 'Mi armario',
+         'texto': 'Descubre qué te falta y qué prendas llevas tiempo sin usar.', 'dato': None},
         {'url': 'probador:agregar', 'icono': '＋', 'titulo': 'Agregar prenda',
          'texto': 'Sube la foto de una prenda nueva.', 'dato': None},
     ]
@@ -35,6 +44,7 @@ def inicio(request):
 
 
 def _contexto_probador(outfit=None):
+    sin_usar = dias_sin_usar()
     catalogo = {
         'cats': [
             {'id': c.value, 'label': c.label, 'single': c in CATEGORIAS_UNICAS}
@@ -46,10 +56,15 @@ def _contexto_probador(outfit=None):
                 # Datos para las reglas de combinación (avisos.js).
                 'color': p.color_principal, 'formalidad': p.formalidad, 'estampado': p.estampado,
                 'abrigo': p.abrigo, 'denim': es_mezclilla(p.nombre),
+                # Días desde que se usó por última vez (None si nunca se registró su uso).
+                'sin_usar': sin_usar.get(p.pk),
             }
             for p in Prenda.objects.all()
         ],
         'guardar_url': reverse('probador:guardar_outfit'),
+        # Rotación: si ya se registró algún uso y qué outfits se usaron esta semana.
+        'historial': hay_historial(),
+        'usos_recientes': usos_recientes(),
     }
     if outfit:
         # Modo edición: el probador arranca con las prendas y etiquetas del outfit.
@@ -187,8 +202,13 @@ def outfits(request):
         lista = lista.filter(clima__slug=clima)
     # Paleta: color principal de cada prenda, en el orden del lienzo (capas, torso, pantalón, calzado).
     orden = {c.value: i for i, c in enumerate(Categoria)}
-    lista = list(lista)
+    lista = list(lista.annotate(ultimo_uso=Max('usos__fecha'), veces_usado=Count('usos', distinct=True)))
+    hoy = timezone.localdate()
     for o in lista:
+        if o.ultimo_uso:
+            dias = (hoy - o.ultimo_uso).days
+            o.uso_texto = texto_hace(dias)
+            o.repetido = dias < DIAS_REPETIDO
         # Mismo orden para la paleta y el mosaico de la tarjeta.
         o.prendas_orden = sorted(o.prendas.all(), key=lambda p: orden.get(p.categoria, 99))
         o.paleta = paleta_outfit(o.prendas_orden)
@@ -198,6 +218,61 @@ def outfits(request):
         'climas': climas,
         'ocasion': ocasion,
         'clima': clima,
+        'hoy': hoy,
+        'dias_repetido': DIAS_REPETIDO,
+    })
+
+
+def _galeria_con_filtros(request):
+    """Vuelve a la galería conservando los filtros activos."""
+    destino = reverse('probador:outfits')
+    filtros = {k: v for k in ('ocasion', 'clima') if (v := request.POST.get(k))}
+    return destino + '?' + urlencode(filtros) if filtros else destino
+
+
+@require_POST
+def usar_outfit(request, pk):
+    """Registra que se usó el outfit hoy o en la fecha indicada (no futura)."""
+    outfit = get_object_or_404(Outfit, pk=pk)
+    hoy = timezone.localdate()
+    texto = request.POST.get('fecha', '').strip()
+    try:
+        fecha = date.fromisoformat(texto) if texto else hoy
+    except ValueError:
+        fecha = None
+    if fecha is None or fecha > hoy:
+        messages.error(request, 'Elige una fecha válida que no sea futura.')
+    else:
+        _, creado = Uso.objects.get_or_create(outfit=outfit, fecha=fecha)
+        if creado:
+            messages.success(request, f'Registrado: usaste ese outfit {texto_hace((hoy - fecha).days)}.')
+        else:
+            messages.info(request, 'Ese día ya estaba registrado para este outfit.')
+    return redirect(_galeria_con_filtros(request))
+
+
+@require_POST
+def deshacer_uso_outfit(request, pk):
+    """Borra el uso más reciente del outfit (por si se registró por error)."""
+    outfit = get_object_or_404(Outfit, pk=pk)
+    ultimo = outfit.usos.first()
+    if ultimo:
+        ultimo.delete()
+        messages.success(request, 'Se quitó el último uso de ese outfit.')
+    return redirect(_galeria_con_filtros(request))
+
+
+def armario(request):
+    """Huecos del armario y prendas que conviene volver a usar."""
+    analisis = analizar_armario(Prenda.objects.all())
+    rotacion = rotacion_de_prendas()
+    rotacion['olvidadas'] = [(p, d, texto_hace(d)) for p, d in rotacion['olvidadas']]
+    grupos = [(titulo, [h for h in analisis['huecos'] if h['nivel'] == nivel]) for nivel, titulo in NIVELES]
+    return render(request, 'probador/armario.html', {
+        'analisis': analisis,
+        'grupos': [(titulo, lista) for titulo, lista in grupos if lista],
+        'rotacion': rotacion,
+        'dias_olvidada': DIAS_OLVIDADA,
     })
 
 

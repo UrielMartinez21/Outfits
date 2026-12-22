@@ -2,13 +2,14 @@
 <header class="menubar">
   <button type="button" id="btnMenu" aria-label="Abrir menú" aria-haspopup="true" aria-expanded="false" aria-controls="menuNav">&#9776;</button>
   <a class="menubar-marca" href="{% url 'probador:inicio' %}">Outfits</a>
-  <span class="menubar-actual">{% if actual == 'inicio' %}Inicio{% elif actual == 'index' %}Probador{% elif actual == 'prendas' or actual == 'editar_prenda' %}Mis prendas{% elif actual == 'outfits' %}Mis outfits{% elif actual == 'editar_outfit' %}Mis outfits / Editar{% elif actual == 'agregar' %}Agregar prenda{% elif actual == 'etiquetas' %}Ocasiones y climas{% endif %}</span>
+  <span class="menubar-actual">{% if actual == 'inicio' %}Inicio{% elif actual == 'index' %}Probador{% elif actual == 'prendas' or actual == 'editar_prenda' %}Mis prendas{% elif actual == 'outfits' %}Mis outfits{% elif actual == 'editar_outfit' %}Mis outfits / Editar{% elif actual == 'agregar' %}Agregar prenda{% elif actual == 'etiquetas' %}Ocasiones y climas{% elif actual == 'armario' %}Mi armario{% endif %}</span>
   <nav id="menuNav" class="menu" aria-label="Principal">
     <a href="{% url 'probador:inicio' %}"{% if actual == 'inicio' %} class="on" aria-current="page"{% endif %}>&#127968; Inicio</a>
     <hr>
     <a href="{% url 'probador:index' %}"{% if actual == 'index' %} class="on" aria-current="page"{% endif %}>&#128084; Probador</a>
     <a href="{% url 'probador:prendas' %}"{% if actual == 'prendas' or actual == 'editar_prenda' %} class="on" aria-current="page"{% endif %}>&#129509; Mis prendas</a>
     <a href="{% url 'probador:outfits' %}"{% if actual == 'outfits' or actual == 'editar_outfit' %} class="on" aria-current="page"{% endif %}>&#128248; Mis outfits</a>
+    <a href="{% url 'probador:armario' %}"{% if actual == 'armario' %} class="on" aria-current="page"{% endif %}>&#129530; Mi armario</a>
     <a href="{% url 'probador:etiquetas' %}"{% if actual == 'etiquetas' %} class="on" aria-current="page"{% endif %}>&#127991; Ocasiones y climas</a>
     <hr>
     <a href="{% url 'probador:agregar' %}"{% if actual == 'agregar' %} class="on" aria-current="page"{% endif %}>&#65291; Agregar prenda</a>

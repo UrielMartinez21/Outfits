@@ -154,3 +154,15 @@ class Outfit(models.Model):
 
     def __str__(self):
         return f'Outfit {self.pk} ({self.creado:%Y-%m-%d %H:%M})'
+
+class Uso(models.Model):
+    """Un día en que se usó un outfit guardado. De aquí sale cuándo se usó cada prenda por última vez."""
+    outfit = models.ForeignKey(Outfit, on_delete=models.CASCADE, related_name='usos')
+    fecha = models.DateField(default=timezone.localdate)
+
+    class Meta:
+        ordering = ['-fecha']
+        constraints = [models.UniqueConstraint(fields=['outfit', 'fecha'], name='un_uso_por_outfit_y_dia')]
+
+    def __str__(self):
+        return f'{self.outfit} usado el {self.fecha:%Y-%m-%d}'
