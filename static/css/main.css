@@ -36,7 +36,8 @@ body{display:flex;flex-direction:column;height:100vh}
 .menubar{position:relative;z-index:30;display:flex;align-items:center;gap:12px;height:52px;flex:none;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line)}
 .menubar #btnMenu{padding:8px 12px;background:transparent;color:var(--ink);border-color:var(--line-d);font-size:16px;line-height:1}
 .menubar #btnMenu:hover:not(:disabled){background:var(--bg);transform:none;box-shadow:none}
-.menubar-marca{font:700 17px var(--serif);color:var(--ink);text-decoration:none}
+.menubar-marca{display:inline-flex;align-items:center;gap:8px;font:700 17px var(--serif);color:var(--ink);text-decoration:none}
+.menubar-marca img{display:block;width:24px;height:24px}
 .menubar-actual{color:var(--muted);font-size:13px}
 .menubar-actual:not(:empty)::before{content:"/";margin-right:10px;color:var(--line-d)}
 .menu{display:none;position:absolute;left:12px;top:56px;width:240px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:8px}
