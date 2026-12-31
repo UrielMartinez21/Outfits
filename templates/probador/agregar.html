@@ -152,6 +152,7 @@
     </div>
   </main>
 </div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="status" role="status" aria-live="polite">{% if prenda %}Cargando la prenda...{% else %}Sube una imagen para empezar.{% endif %}</div>{% if editar %}{{ editar|json_script:"editar" }}{% endif %}{% if sugerir_url %}<div id="sugerir" data-url="{{ sugerir_url }}" hidden></div>{% endif %}
 {% endblock %}
 {% block js %}

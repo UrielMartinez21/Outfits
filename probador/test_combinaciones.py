@@ -253,6 +253,14 @@ class AtributosEnVistasTests(TestCase):
         self.assertLess(html.index('probador/avisos.js'), html.index('probador/puntaje.js'))
         self.assertLess(html.index('probador/puntaje.js'), html.index('probador/sugerencias.js'))
         self.assertLess(html.index('probador/sugerencias.js'), html.index('probador/app.js'))
+    def test_agregar_tiene_aviso_visible_y_reinicia_el_formulario_al_guardar(self):
+        r = self.client.get(reverse('probador:agregar'))
+        self.assertContains(r, 'id="toast"')
+        js = (Path(settings.BASE_DIR) / 'static' / 'js' / 'probador' / 'agregar.js').read_text(encoding='utf-8')
+        # El aviso se muestra en éxito y en error, y solo el éxito reinicia el formulario.
+        self.assertIn("aviso('\\u00ab' + nombre + '\\u00bb se guard\\u00f3 correctamente", js)
+        self.assertIn("aviso('No se pudo guardar: ' + motivo, 'error')", js)
+        self.assertLess(js.index('reiniciarFormulario();\n      status('), js.index("'ok');"))
     def test_endpoint_de_sugerencia(self):
         r = self.client.get(reverse('probador:sugerir_atributos'), {'nombre': 'Suéter de rayas', 'categoria': 'sueter'})
         self.assertEqual(r.json(), {'formalidad': 'casual', 'estampado': 'rayas', 'abrigo': 'media'})

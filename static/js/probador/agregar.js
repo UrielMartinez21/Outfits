@@ -6,6 +6,15 @@ const EDIT_EL = document.getElementById('editar');
 const EDIT = EDIT_EL ? JSON.parse(EDIT_EL.textContent) : null;
 let S = null, raf = 0, lasso = [], drawing = false, last = null;
 const status = t => { $('status').textContent = t; };
+/* Aviso grande y visible (tipo 'ok', 'error' o 'info'). La barra de estado de abajo es muy discreta. */
+let avisoTimer = 0;
+function aviso(texto, tipo = 'info') {
+  const t = $('toast');
+  t.textContent = texto;
+  t.className = 'show ' + tipo;
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => { t.className = ''; }, tipo === 'error' ? 7000 : 4000);
+}
 const E0 = () => ({ bright: 0, contrast: 0, sat: 0, sharp: 0, shadow: 0, gamma: 1, lo: 0, hi: 255 });
 
 /* ---------- cargar imagen ---------- */
@@ -216,8 +225,8 @@ $('btnSave').onclick = async () => {
   if (!S) return;
   let nombre = '', cat = '';
   if (!EDIT) {
-    nombre = $('fname').value.trim(); if (!nombre) { status('Escribe un nombre para la prenda.'); $('fname').focus(); return; }
-    cat = $('catSel').value; if (!cat) { status('Elige la categor\u00eda de la prenda.'); $('catSel').focus(); return; }
+    nombre = $('fname').value.trim(); if (!nombre) { status('Escribe un nombre para la prenda.'); aviso('Escribe un nombre para la prenda.', 'error'); $('fname').focus(); return; }
+    cat = $('catSel').value; if (!cat) { status('Elige la categor\u00eda de la prenda.'); aviso('Elige la categor\u00eda de la prenda.', 'error'); $('catSel').focus(); return; }
   }
   const png = $('fmt').value === 'png', filename = 'prenda' + (png ? '.png' : '.jpg');
   const blob = await new Promise(r => buildExport().toBlob(r, png ? 'image/png' : 'image/jpeg', 0.93));
@@ -227,12 +236,49 @@ $('btnSave').onclick = async () => {
     if (res.status === 409 && confirm(res.data.error + ' \u00bfReemplazarla?')) res = await enviar(blob, filename, nombre, cat, true);
     if (res.data.ok) sinGuardar = false;
     if (res.data.ok && EDIT) { status('Cambios guardados. Volviendo a Mis prendas...'); permitirSalida(); location.href = EDIT.volver; return; }
-    if (res.data.ok) status('Guardada (' + Math.round(blob.size / 1024) + ' KB). Ya aparece en el probador.');
-    else status(res.status === 409 ? 'No se guard\u00f3.' : 'Error: ' + (res.data.error || res.status));
-  } catch (e) { status('Error al guardar: ' + e.message); }
+    if (res.data.ok) {
+      reiniciarFormulario();
+      status('\u00ab' + nombre + '\u00bb guardada (' + Math.round(blob.size / 1024) + ' KB). Ya puedes subir otra prenda.');
+      aviso('\u00ab' + nombre + '\u00bb se guard\u00f3 correctamente. Ya aparece en el probador.', 'ok');
+    } else if (res.status === 409) {
+      status('No se guard\u00f3.');
+      aviso('No se guard\u00f3: ya existe una prenda con ese nombre.', 'info');
+    } else {
+      const motivo = res.data.error || 'el servidor respondi\u00f3 con el error ' + res.status;
+      status('Error: ' + motivo);
+      aviso('No se pudo guardar: ' + motivo, 'error');
+    }
+  } catch (e) {
+    status('Error al guardar: ' + e.message);
+    aviso('No se pudo guardar: ' + e.message, 'error');
+  }
   cargando($('btnSave'), false);
   actualizarGuardar();
 };
+/* ---------- Después de guardar una prenda nueva: dejar todo listo para la siguiente ---------- */
+function reiniciarFormulario() {
+  S = null; lasso = []; drawing = false;
+  cv.style.display = 'none';
+  $('empty').style.display = '';
+  $('previa').hidden = true;
+  $('previaColores').innerHTML = '';
+  $('tonoAuto').style.removeProperty('--color');
+  ['btnEnh', 'btnNoEnh', 'btnReset', 'btnUndo'].forEach(id => { $(id).disabled = true; });
+  SL.forEach(([k, v]) => { $(k).value = $(k).defaultValue; $(v).textContent = $(k).value; });
+  $('showOrig').checked = false;
+  $('fname').value = '';
+  $('catSel').value = '';
+  ATRIBUTOS.forEach(s => {
+    s.selectedIndex = Math.max(0, [...s.options].findIndex(o => o.defaultSelected));
+    delete s.dataset.manual;
+  });
+  $('fColorManual').value = '';
+  marcarColor();
+  clearTimeout(previaTimer);
+  clearTimeout(sugerirTimer);
+  abrirPaso('paso1');
+  sinGuardar = false;
+}
 /* ---------- modo edición: carga la foto guardada ---------- */
 if (EDIT) {
   fetch(EDIT.url).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
