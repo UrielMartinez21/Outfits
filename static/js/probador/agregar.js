@@ -212,7 +212,8 @@ function csrfToken() { return document.querySelector('[name=csrfmiddlewaretoken]
 async function enviar(blob, filename, nombre, categoria, reemplazar) {
   const fd = new FormData();
   fd.append('imagen', blob, filename);
-  if (!EDIT) { fd.append('nombre', nombre); fd.append('categoria', categoria); }
+  fd.append('nombre', nombre);
+  if (!EDIT) fd.append('categoria', categoria);
   ATRIBUTOS.forEach(s => fd.append(s.dataset.atributo, s.value));
   fd.append('color_manual', $('fColorManual').value);
   if (reemplazar) fd.append('reemplazar', '1');
@@ -223,9 +224,10 @@ async function enviar(blob, filename, nombre, categoria, reemplazar) {
 
 $('btnSave').onclick = async () => {
   if (!S) return;
-  let nombre = '', cat = '';
+  let cat = '';
+  const nombre = $('fname').value.trim();
+  if (!nombre) { status('Escribe un nombre para la prenda.'); aviso('Escribe un nombre para la prenda.', 'error'); $('fname').focus(); return; }
   if (!EDIT) {
-    nombre = $('fname').value.trim(); if (!nombre) { status('Escribe un nombre para la prenda.'); aviso('Escribe un nombre para la prenda.', 'error'); $('fname').focus(); return; }
     cat = $('catSel').value; if (!cat) { status('Elige la categor\u00eda de la prenda.'); aviso('Elige la categor\u00eda de la prenda.', 'error'); $('catSel').focus(); return; }
   }
   const png = $('fmt').value === 'png', filename = 'prenda' + (png ? '.png' : '.jpg');
@@ -290,19 +292,18 @@ if (EDIT) {
 function actualizarGuardar() {
   const faltan = [];
   if (!S) faltan.push('una foto');
-  if (!EDIT) {
-    if (!$('fname').value.trim()) faltan.push('el nombre');
-    if (!$('catSel').value) faltan.push('la categoría');
-  }
+  if (!$('fname').value.trim()) faltan.push('el nombre');
+  if (!EDIT && !$('catSel').value) faltan.push('la categoría');
   const btn = $('btnSave');
   if (btn.classList.contains('cargando')) return;
   btn.disabled = faltan.length > 0;
   btn.title = faltan.length ? 'Falta ' + faltan.join(', ').replace(/, ([^,]*)$/, ' y $1') : '';
 }
-if (!EDIT) {
-  $('fname').addEventListener('input', actualizarGuardar);
-  $('catSel').addEventListener('change', actualizarGuardar);
-}
+$('fname').addEventListener('input', () => {
+  actualizarGuardar();
+  if (EDIT && $('fname').value.trim() !== EDIT.nombre) sinGuardar = true;  // cambiar el nombre es un cambio pendiente
+});
+if (!EDIT) $('catSel').addEventListener('change', actualizarGuardar);
 actualizarGuardar();
 
 /* ---------- Datos para combinar: formalidad, estampado y abrigo ---------- */

@@ -503,13 +503,13 @@ class ProbadorTests(TestCase):
         self.assertNotIn('id="top"', html)  # ya no hay segundo encabezado
         self.assertNotIn('class="savebar"', html)
 
-    def test_editar_prenda_muestra_nombre_y_no_pide_datos(self):
+    def test_editar_prenda_muestra_el_nombre_editable_y_la_categoria_fija(self):
         self.subir()
         r = self.client.get(reverse('probador:editar_prenda', args=['camisa_blanca_lisa']))
+        self.assertContains(r, 'id="fname" value="Camisa blanca lisa"')
         self.assertContains(r, 'class="editando"')
-        self.assertContains(r, 'Camisa blanca lisa')
         self.assertContains(r, 'Camisas')
-        self.assertNotContains(r, 'id="fname"')
+        self.assertNotContains(r, 'id="catSel"')  # la categoría no se cambia al editar
         self.assertNotContains(r, 'id="btnUp"')
 
     # ---------- Tarjeta de outfit: mosaico + iconos ----------
@@ -540,3 +540,85 @@ class ProbadorTests(TestCase):
         self.assertContains(r, 'class="mosaico n1 sin-prendas"')
         self.assertContains(r, 'Sin prendas asociadas')
         self.assertContains(r, 'Sin etiquetas')
+
+@override_settings(MEDIA_ROOT=MEDIA_TMP)
+class RenombrarPrendaTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MEDIA_TMP, ignore_errors=True)
+
+    def tearDown(self):
+        for hijo in os.listdir(MEDIA_TMP):
+            shutil.rmtree(os.path.join(MEDIA_TMP, hijo), ignore_errors=True)
+
+    def subir(self, nombre, categoria='camisa'):
+        self.client.post(reverse('probador:agregar'), {'nombre': nombre, 'categoria': categoria, 'imagen': imagen()})
+        return Prenda.objects.get(nombre=nombre)
+
+    def editar(self, slug, **datos):
+        return self.client.post(reverse('probador:editar_prenda', args=[slug]), {'imagen': imagen('n.png'), **datos})
+
+    def test_cambiar_el_nombre_cambia_el_identificador_y_mueve_la_foto(self):
+        p = self.subir('Camisa blanca')
+        pk, vieja = p.pk, p.imagen.name
+        r = self.editar('camisa_blanca', nombre='Camisa azul')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['slug'], 'camisa_azul')
+        p = Prenda.objects.get(pk=pk)
+        self.assertEqual((p.nombre, p.slug, p.categoria), ('Camisa azul', 'camisa_azul', 'camisa'))
+        self.assertEqual(p.imagen.name, 'prendas/camisas/camisa_azul.png')
+        self.assertTrue(p.imagen.storage.exists(p.imagen.name))
+        self.assertFalse(p.imagen.storage.exists(vieja))  # no queda la foto con el nombre viejo
+        self.assertEqual(Prenda.objects.count(), 1)
+
+    def test_los_outfits_guardados_conservan_la_prenda_renombrada(self):
+        p = self.subir('Camisa blanca')
+        o = Outfit.objects.create(imagen='outfits/x.jpg')
+        o.prendas.set([p])
+        self.editar('camisa_blanca', nombre='Camisa azul')
+        self.assertEqual([x.nombre for x in o.prendas.all()], ['Camisa azul'])
+
+    def test_la_direccion_vieja_deja_de_existir_y_la_nueva_funciona(self):
+        self.subir('Camisa blanca')
+        self.editar('camisa_blanca', nombre='Camisa azul')
+        self.assertEqual(self.client.get(reverse('probador:editar_prenda', args=['camisa_blanca'])).status_code, 404)
+        r = self.client.get(reverse('probador:editar_prenda', args=['camisa_azul']))
+        self.assertContains(r, 'id="fname" value="Camisa azul"')
+
+    def test_el_mensaje_de_exito_usa_el_nombre_nuevo(self):
+        self.subir('Camisa blanca')
+        self.editar('camisa_blanca', nombre='Camisa azul')
+        self.assertContains(self.client.get(reverse('probador:prendas')), 'Se guardaron los cambios de «Camisa azul»')
+
+    def test_cambiar_solo_mayusculas_o_acentos_conserva_el_identificador(self):
+        self.subir('Camisa blanca')
+        r = self.editar('camisa_blanca', nombre='  CAMISA Blanca  ')
+        self.assertEqual(r.status_code, 200)
+        p = Prenda.objects.get()
+        self.assertEqual((p.nombre, p.slug), ('CAMISA Blanca', 'camisa_blanca'))
+        self.assertEqual(p.imagen.name, 'prendas/camisas/camisa_blanca.png')
+
+    def test_sin_mandar_nombre_se_conserva(self):
+        self.subir('Camisa blanca')
+        self.assertEqual(self.editar('camisa_blanca').status_code, 200)
+        self.assertEqual(Prenda.objects.get().nombre, 'Camisa blanca')
+
+    def test_no_se_puede_usar_el_nombre_de_otra_prenda(self):
+        self.subir('Camisa blanca')
+        otra = self.subir('Camisa azul')
+        r = self.editar('camisa_azul', nombre='camisa BLANCA')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('Ya existe la prenda "Camisa blanca"', r.json()['error'])
+        otra.refresh_from_db()
+        self.assertEqual((otra.nombre, otra.slug), ('Camisa azul', 'camisa_azul'))
+        self.assertTrue(otra.imagen.storage.exists(otra.imagen.name))  # la foto original sigue ahí
+
+    def test_nombres_invalidos_no_cambian_nada_ni_borran_la_foto(self):
+        p = self.subir('Camisa blanca')
+        for malo in ('', '   ', '!!!', 'x' * 121):
+            r = self.editar('camisa_blanca', nombre=malo)
+            self.assertEqual(r.status_code, 400, repr(malo))
+        p.refresh_from_db()
+        self.assertEqual((p.nombre, p.slug), ('Camisa blanca', 'camisa_blanca'))
+        self.assertTrue(p.imagen.storage.exists(p.imagen.name))

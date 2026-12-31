@@ -67,11 +67,32 @@ class OutfitForm(forms.ModelForm):
 
 
 class PrendaImagenForm(forms.Form):
+    """Cambios al editar una prenda: la foto y, si se manda, el nombre y los datos para combinar."""
     imagen = forms.ImageField()
+    nombre = forms.CharField(max_length=120, required=False)
     formalidad = forms.ChoiceField(choices=Formalidad.choices, required=False)
     estampado = forms.ChoiceField(choices=Estampado.choices, required=False)
     abrigo = forms.ChoiceField(choices=Abrigo.choices, required=False)
     color_manual = forms.CharField(required=False)
+
+    def __init__(self, *args, prenda=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.prenda = prenda
+        self.slug = None
+
+    def clean_nombre(self):
+        """None si no se manda (se conserva el nombre actual). Si cambia, el identificador también."""
+        if 'nombre' not in self.data:
+            return None
+        nombre = self.cleaned_data['nombre'].strip()
+        slug = slug_de(nombre)
+        if not slug:
+            raise forms.ValidationError('El nombre debe tener letras o números.')
+        otra = Prenda.objects.filter(slug=slug).exclude(pk=self.prenda.pk if self.prenda else None).first()
+        if otra:
+            raise forms.ValidationError(f'Ya existe la prenda "{otra.nombre}".')
+        self.slug = slug
+        return nombre
 
     def clean_color_manual(self):
         return _limpiar_color(self.cleaned_data.get('color_manual'))

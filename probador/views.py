@@ -314,11 +314,15 @@ def editar_prenda(request, slug):
             'color_manual': prenda.color_manual,
             'color_detectado': prenda.color_detectado or '',
         })
-    form = PrendaImagenForm(request.POST, request.FILES)
+    form = PrendaImagenForm(request.POST, request.FILES, prenda=prenda)
     if not form.is_valid():
         errores = ' '.join(e for lista in form.errors.values() for e in lista)
         return JsonResponse({'ok': False, 'error': errores}, status=400)
     prenda.imagen.delete(save=False)  # evita que el almacenamiento renombre el archivo nuevo
+    if form.cleaned_data['nombre']:
+        # El identificador sigue al nombre; la foto nueva se guarda ya con la ruta del identificador nuevo.
+        prenda.nombre = form.cleaned_data['nombre']
+        prenda.slug = form.slug
     prenda.imagen = form.cleaned_data['imagen']
     for campo in ATRIBUTOS:
         if form.cleaned_data[campo]:
